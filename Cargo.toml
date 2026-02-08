@@ -1,0 +1,11 @@
+[package]
+name = "csl-lsp"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "sync"] }
+tower-lsp = "0.20"
+
+[dev-dependencies]
+pretty_assertions = "1"
