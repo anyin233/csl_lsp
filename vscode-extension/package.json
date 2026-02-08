@@ -1,0 +1,59 @@
+{
+  "name": "csl-language-support",
+  "displayName": "CSL Language Support",
+  "description": "CSL language support powered by the Rust csl-lsp server.",
+  "version": "0.1.2",
+  "publisher": "cydia2001",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:csl",
+    "onCommand:csl.showInterfaceDoc"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "csl.showInterfaceDoc",
+        "title": "CSL: Show Interface Documentation"
+      }
+    ],
+    "languages": [
+      {
+        "id": "csl",
+        "aliases": [
+          "CSL",
+          "csl"
+        ],
+        "extensions": [
+          ".csl"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "csl",
+        "scopeName": "source.csl",
+        "path": "./syntaxes/csl.tmLanguage.json"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test",
+    "prepare:lsp-source": "node ./scripts/prepare-lsp-source.mjs",
+    "prepare:server": "node ./scripts/copy-server.mjs",
+    "package:vsix": "vsce package --allow-missing-repository"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.2.2"
+  }
+}

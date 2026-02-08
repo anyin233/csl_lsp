@@ -4,3 +4,10 @@
 # Python local env/cache created during development
 /.venv/
 /.pytest_cache/
+
+# VS Code extension build artifacts
+/vscode-extension/node_modules/
+/vscode-extension/*.vsix
+/vscode-extension/server/
+/vscode-extension/lsp-source/
+/vscode-extension/.lsp-build/
