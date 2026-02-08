@@ -1,3 +1,5 @@
+use crate::symbol_docs;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompletionCategory {
     Keyword,
@@ -12,9 +14,42 @@ pub struct CompletionSpec {
 }
 
 const KEYWORDS: &[&str] = &[
-    "asm", "break", "comptime", "const", "continue", "else", "enum", "export", "extern", "false",
-    "fn", "for", "if", "inline", "linkname", "param", "return", "struct", "switch", "task", "true",
-    "union", "var", "volatile", "while",
+    "align",
+    "and",
+    "anytype",
+    "asm",
+    "break",
+    "comptime",
+    "const",
+    "continue",
+    "else",
+    "enum",
+    "export",
+    "extern",
+    "false",
+    "fn",
+    "for",
+    "if",
+    "inline",
+    "layout",
+    "linkname",
+    "linksection",
+    "EAST",
+    "NORTH",
+    "RAMP",
+    "SOUTH",
+    "WEST",
+    "or",
+    "param",
+    "return",
+    "struct",
+    "switch",
+    "task",
+    "true",
+    "union",
+    "var",
+    "volatile",
+    "while",
 ];
 
 const TYPES: &[&str] = &[
@@ -30,19 +65,35 @@ const TYPES: &[&str] = &[
     "comptime_union",
     "control_task_id",
     "data_task_id",
+    "direction",
+    "dsr_dest",
+    "dsr_fifo_dest",
+    "dsr_fifo_src1",
+    "dsr_src0",
+    "dsr_src1",
+    "fabin_dsd",
+    "fabout_dsd",
     "f16",
     "f32",
     "i8",
     "i16",
     "i32",
     "i64",
+    "imported_module",
+    "input_queue",
     "local_task_id",
+    "mem1d_dsd",
+    "mem4d_dsd",
+    "output_queue",
+    "range",
     "type",
     "u8",
     "u16",
     "u32",
     "u64",
+    "ut_id",
     "void",
+    "xdsr",
 ];
 
 const BUILTINS: &[&str] = &[
@@ -131,6 +182,7 @@ const BUILTINS: &[&str] = &[
     "@map",
     "@mov16",
     "@mov32",
+    "@move",
     "@or16",
     "@popcnt",
     "@ptrcast",
@@ -138,6 +190,8 @@ const BUILTINS: &[&str] = &[
     "@random16",
     "@range",
     "@range_start",
+    "@range_step",
+    "@range_stop",
     "@rank",
     "@rpc",
     "@sar16",
@@ -152,6 +206,7 @@ const BUILTINS: &[&str] = &[
     "@set_empty_queue_handler",
     "@set_fifo_read_length",
     "@set_fifo_write_length",
+    "@set_local_color_config",
     "@set_rectangle",
     "@set_teardown_handler",
     "@set_tile_code",
@@ -214,4 +269,42 @@ pub fn is_type(candidate: &str) -> bool {
 
 pub fn is_builtin(candidate: &str) -> bool {
     BUILTINS.iter().any(|token| token == &candidate)
+}
+
+pub fn category_of(candidate: &str) -> Option<CompletionCategory> {
+    if is_keyword(candidate) {
+        return Some(CompletionCategory::Keyword);
+    }
+    if is_type(candidate) {
+        return Some(CompletionCategory::Type);
+    }
+    if is_builtin(candidate) {
+        return Some(CompletionCategory::Builtin);
+    }
+    None
+}
+
+pub fn documentation_for(candidate: &str) -> Option<String> {
+    let category = category_of(candidate)?;
+
+    let markdown = match category {
+        CompletionCategory::Builtin => {
+            let summary = symbol_docs::builtin_summary(candidate)
+                .unwrap_or("CSL builtin interface documented in the CSL language guide.");
+            format!(
+                "### `{}`\n\n{}\n\nReference: https://sdk.cerebras.net/csl/language_index",
+                candidate, summary
+            )
+        }
+        CompletionCategory::Keyword => format!(
+            "### `{}`\n\nCSL keyword used by the language syntax.\n\nReference: https://sdk.cerebras.net/csl/Language/Syntax",
+            candidate
+        ),
+        CompletionCategory::Type => format!(
+            "### `{}`\n\nCSL type/interface symbol from the language guide.\n\nReference: https://sdk.cerebras.net/csl/Language/Types",
+            candidate
+        ),
+    };
+
+    Some(markdown)
 }

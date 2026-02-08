@@ -14,3 +14,15 @@ fn completion_catalog_includes_extended_csl_builtins() {
     assert!(items.iter().any(|i| i.label == "@queue_flush"));
     assert!(items.iter().any(|i| i.label == "@set_control_task_table"));
 }
+
+#[test]
+fn completion_documentation_is_available_for_builtin_keyword_and_type() {
+    let builtin_doc = csl_lsp::completion::documentation_for("@rpc");
+    assert!(builtin_doc.is_some());
+
+    let keyword_doc = csl_lsp::completion::documentation_for("layout");
+    assert!(keyword_doc.is_some());
+
+    let type_doc = csl_lsp::completion::documentation_for("mem1d_dsd");
+    assert!(type_doc.is_some());
+}

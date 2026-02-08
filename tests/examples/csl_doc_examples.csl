@@ -1,0 +1,5001 @@
+// ---- example 1: Syntax.rst.txt#block1 ----
+const ten_i : i16 = 10;
+var   ten_f : f16 = 10.0;
+param ten_d : f32 = 10.0;
+
+// ---- example 2: Syntax.rst.txt#block2 ----
+const ten_a : i16 = 10;
+const ten_b       = ten_a;  // ten_b is also i16.
+param my_param1; // ok, the initializer is provided later.
+
+// ---- example 3: Syntax.rst.txt#block3 ----
+const aligned_var1 : i16 align(32) = 10;
+const aligned_var2       align(64) = ten_a;
+
+// ---- example 4: Syntax.rst.txt#block4 ----
+fn my_fn(x: f16) void {
+  my_global = x;
+}
+
+var my_global : f16;
+
+// ---- example 5: Syntax.rst.txt#block5 ----
+var global_var1 : i16 linksection(".mySection") = 10;
+
+// ---- example 6: Syntax.rst.txt#block6 ----
+var section1: u16 linksection(".mySection1") = 0xabcd;
+var section2: u16 linksection(".mySection2") = 0x1234;
+
+// $ cslc-driver ... \
+//   --link-section-start-address-bytes=".mySection1:40960,.mySection2:40980"
+
+// ---- example 7: Syntax.rst.txt#block7 ----
+var global_var : i16 linkname("different_name") = 10;
+
+// ---- example 8: Syntax.rst.txt#block8 ----
+// Variable 'x' will be available to other objects that are linked with
+// this program.
+export var x: i16 = 12;
+
+// We expect that variable 'y' will be provided by another object that is
+// to be linked with this program.
+extern var y: i16;
+
+// Variable 'foo' will be available under the name 'alias_for_foo' to other
+// objects that are linked with this program.
+export var foo: i16 linkname("alias_for_foo") = 42;
+
+// Variable 'alias_for_bar' will be aliased to the a variable 'bar' provided
+// by another object that is to be linked with this program.
+extern var alias_for_bar: i16 linkname("bar");
+
+// ---- example 9: Syntax.rst.txt#block9 ----
+var x = [2]i16 {0, 1};
+var ptr = &x; // ptr is a *[2]i16
+
+const y = [2]i16 {0, 1};
+const const_ptr = &y; // const_ptr is a *const[2]i16
+
+// ---- example 10: Syntax.rst.txt#block10 ----
+const x = [2]i16 {0,0};
+const ok_ptr = &x[1];
+
+const bad_ptr = &(([2]i16 {0,0})[1]); // compile-time error.
+
+// ---- example 11: Syntax.rst.txt#block11 ----
+var x = [2]i16 {0, 1};
+var ptr_to_x = &x; // ptr is a *[2]i16
+
+var copy_of_x = ptr_to_x.*; // copy_of_x is a [2]i16
+
+var element_of_x = ptr_to_x.*[1]; // element_of_x is an i16
+
+// ---- example 12: Syntax.rst.txt#block12 ----
+fn foo(arg : i16) i32 { ... }
+task my_task(arg : i16) void { ... }
+
+// ---- example 13: Syntax.rst.txt#block13 ----
+fn foo(arg : *i16) void {
+  arg.* = 42;
+}
+
+fn bar() void {
+  var x : i16 = 0;
+  foo(&x); // x is now 42.
+}
+
+// ---- example 14: Syntax.rst.txt#block14 ----
+/// Computes base ^ exp
+fn pow(base : anytype, exp : @type_of(base)) @type_of(base) {
+  const base_type = @type_of(base);
+  if (@is_same_type(base_type, i16)) {
+    // ... integer implementation ...
+  }
+  if (@is_same_type(base_type, f16)) {
+    // ... float implementation ...
+  }
+  return @as(base_type, 0);
+}
+
+task t() void {
+  const v1 : i16 = ...;
+  pow(v1, 6); // specialized for `i16`.
+
+  const v2 : f16 = ...;
+  pow(v2, 6.0); // specialized for `f16`.
+}
+
+// ---- example 15: Syntax.rst.txt#block15 ----
+/// This function is specialized for each value of base_type.
+fn copy(size : i16, comptime base_type : type,
+        dest : [*]base_type, src : [*]base_type) void {
+
+  for (@range(i16, size)) |idx| {
+    dest[idx] = src[idx];
+  }
+}
+
+task t() void {
+  var src = @constants([10]i16, 42);
+  var dest : [10]i16;
+  copy(10, i16, &src, &dest); // specialized for i16.
+}
+
+// ---- example 16: Syntax.rst.txt#block16 ----
+fn foo () linkname("bar") void { ... }
+
+// ---- example 17: Syntax.rst.txt#block17 ----
+// Function 'f' will be available to other objects that are linked with
+// this program.
+export fn f(x: i16, y: i16) { return x+y; }
+
+// We expect that function 'g' will be provided by another object that is
+// to be linked with this program.
+extern fn g(f16, f16) f16;
+
+// Function 'foo' will be available under the name 'alias_for_foo' to other
+// objects that are linked with this program.
+export fn foo(x: *i16) i16 linkname("alias_for_foo") { return x.*; }
+
+// Function 'alias_for_bar' will be aliased to the a function 'bar' provided
+// by another object that is to be linked with this program.
+extern fn alias_for_bar(*f16) f16 linkname("bar");
+
+// ---- example 18: Syntax.rst.txt#block18 ----
+inline fn foo(a: i32, b: i32) i32 {
+  return a + b;
+}
+
+task main() void {
+  if (foo(1200, 34) != 1234) {
+    @comptime_assert(false);
+  }
+}
+
+// ---- example 19: Syntax.rst.txt#block19 ----
+fn foo(a: i16, b: f32) f32 { ... }
+
+var foo_ptr: *const fn(i16,f32)f32 = foo;
+
+task main() void {
+  foo(42, 3.14);     // Direct function call
+  foo_ptr(67, 42.0); // Indirect function call
+}
+
+// ---- example 20: Syntax.rst.txt#block20 ----
+fn foo() void { ... }
+
+var foo_ptr: *const fn()void = &foo;
+
+task main() void {
+  foo_ptr(); // Indirect function call
+}
+
+// ---- example 21: Syntax.rst.txt#block21 ----
+task foo() void { ... }
+
+task invalid_foo_call() void {
+  foo(); // ERROR: task cannot be called.
+}
+
+// ---- example 22: Syntax.rst.txt#block22 ----
+if (condition) expr_then else expr_else
+
+// ---- example 23: Syntax.rst.txt#block23 ----
+const x : i32 = if (cond) 0 else 1;
+
+// ---- example 24: Syntax.rst.txt#block24 ----
+if (condition) {
+  // ...
+}
+else {
+  // ...
+}
+
+// ---- example 25: Syntax.rst.txt#block25 ----
+if (condition) {
+  // ...
+}
+else if {
+  // ...
+}
+else {
+  // ...
+}
+
+// ---- example 26: Syntax.rst.txt#block26 ----
+for (my_array) |element| {
+  // ...
+}
+
+for (@range(i32, 0, 2, 100)) |element| {
+  // ...
+}
+
+// ---- example 27: Syntax.rst.txt#block27 ----
+for (my_array) |element, index| {
+  // ...
+}
+
+// ---- example 28: Syntax.rst.txt#block28 ----
+for (my_array) |element, idx| {
+  // ...
+  if (condition) {
+    break;
+  }
+}
+
+// ---- example 29: Syntax.rst.txt#block29 ----
+for (my_array) |element, idx| {
+  // ...
+  if (condition) {
+    continue;
+  }
+}
+
+// ---- example 30: Syntax.rst.txt#block30 ----
+outer: for (my_array) |element, idx| {
+  for (other_array) |elem2, idx2| {
+    // ...
+    if (condition) {
+      // Exit the outermost loop
+      break :outer;
+    }
+  }
+}
+
+// ---- example 31: Syntax.rst.txt#block31 ----
+foo: for (array1) |x| {
+  // error: redefinition of label 'foo'
+  foo: for (array2) |y| { ... }
+}
+
+fn bar() void {
+  // No error
+  bar: for (array3) |z| { ... }
+
+  baz: for (array4) |a| { ... }
+  // No error: not a redefinition of baz
+  baz: for (array5) |b| { ... }
+}
+
+// ---- example 32: Syntax.rst.txt#block32 ----
+while (condition) {
+  // ...
+}
+
+// ---- example 33: Syntax.rst.txt#block33 ----
+outer: while (cond1) {
+  while (cond2) {
+    break :outer;
+  }
+}
+
+outer: while (cond) {
+  inner: for (array) |element| {
+    if (cond2) {
+      break :outer;
+    } else if (cond3) {
+      break :inner;
+    }
+  }
+}
+
+// ---- example 34: Syntax.rst.txt#block34 ----
+while (condition) : (i += 3) {
+  // ...
+}
+
+// ---- example 35: Syntax.rst.txt#block35 ----
+{
+  var x: i32 = 1;
+}
+x += 1;
+// error: use of undeclared identifier
+
+// ---- example 36: Syntax.rst.txt#block36 ----
+var x: i32 = 0;
+outer: {
+  if (cond) {
+    break :outer;
+  }
+  x += 1;
+}
+// x == 0 if cond is true
+
+// ---- example 37: Syntax.rst.txt#block37 ----
+while (cond1) {
+  blk: {
+    if (cond2) {
+      break; // Exits the loop
+    } else {
+      break :blk; // Exits 'blk'
+    }
+  }
+
+  {
+    if (cond3) {
+      break; // Exits the loop
+    }
+  }
+}
+
+// ---- example 38: Syntax.rst.txt#block38 ----
+var y: i32 = 123;
+const x = blk: {
+  y += 1;
+  break :blk y;
+};
+@assert(x == 124);
+@assert(y == 124);
+
+// ---- example 39: Syntax.rst.txt#block39 ----
+const M: i32 = 42;
+const N: comptime_int = 100;
+const x = blk: {
+  if (...) {
+    break :blk N;
+  }
+  break :blk M;
+};
+@comptime_assert(@is_same_type(@type_of(x), i32));
+
+const y = blk: {
+  if (...) {
+    break :blk @as(i32, 1);
+  }
+  break :blk 0.5; // error: expected type 'i32', got: 'comptime_float'
+};
+
+// ---- example 40: Syntax.rst.txt#block40 ----
+blk: {
+  if (...) {
+    break :blk {}; // OK, '{}' evaluates to void
+  }
+}
+
+blk: {
+  if (...) {
+    break :blk false; // error: expected type 'void', got: 'bool'
+                      // note: block that is broken has type 'void' because
+                      //       control flow may reach the end without a break
+  }
+}
+
+blk: {
+  if (...) {
+    break :blk false; // OK, 'return' prevents control flow from reaching end
+  }
+  return;
+}
+
+// ---- example 41: Syntax.rst.txt#block41 ----
+const x = b: {
+  runtime_code();
+  break :b 1;
+} + 42;
+@comptime_assert(@is_same_type(@type_of(x), comptime_int));
+@comptime_assert(x == 43);
+
+// ---- example 42: Syntax.rst.txt#block42 ----
+switch (input) {
+  case_values1 => branch_expr1,
+  case_values2 => branch_expr2,
+  ...
+  else => else_expr
+}
+
+// ---- example 43: Syntax.rst.txt#block43 ----
+switch (input) {
+  case_value1, case_value2 => branch_expr1n2,
+  case_value3 => branch_expr3,
+  ...
+}
+
+// ---- example 44: Syntax.rst.txt#block44 ----
+fn foo(e: my_enum) i16 {
+  // All branch_exprs and the else_expr are coerced to 'i16' which is the
+  // type requested by the 'return' expression.
+  return switch (e) {
+           my_enum.A => 1,
+           my_enum.B => -10,
+           my_enum.C => 42,
+           else => 100
+         };
+}
+
+// ---- example 45: Syntax.rst.txt#block45 ----
+switch (input) {
+  0, 1 => {
+    if (input == 0) {
+      // Logic for case 0
+    }
+    // Common logic for cases 0 and 1
+  },
+  ...
+}
+
+// ---- example 46: Syntax.rst.txt#block46 ----
+var int_input: i16 = ...;
+switch (int_input) {
+  -5, 0 => ...
+  // ERROR: Not all possible 'i16' values are covered. An 'else' branch is
+  // needed.
+}
+
+const my_enum = enum { A, B, C };
+var e: my_enum = ...;
+switch (e) {
+  my_enum.A, my_enum.B => ...,
+  my_enum.C            => ...
+  // OK! No 'else' branch is needed since all possible 'my_enum' values are
+  // covered.
+}
+
+// ---- example 47: Syntax.rst.txt#block47 ----
+asm volatile (             // "volatile" keyword is optional
+  assembly_instructions,
+  : output_constraints     // optional
+  : input_constraint       // optional
+  : clobbers               // optional
+);
+
+// ---- example 48: Syntax.rst.txt#block48 ----
+[identifier1] "constraint_string" (identifier2)
+
+// ---- example 49: Syntax.rst.txt#block49 ----
+[identifier] "constraint_string" (expr)
+
+// ---- example 50: Syntax.rst.txt#block50 ----
+fn doubleIt(x: i16, y: i16) i16 {
+  var ret: i16;
+
+  asm (
+    @strcat("mov16 r6 = %[argval1]\n",
+            "add16 r6 = r6, %[argval2]\n",
+            "add16 r6 = r6, r6\n",
+            "mov16 %[retval] = r6")
+      : [retval] "=r" (ret)
+      : [argval1] "{r2}" (x), [argval2] "==[retval]" (y)
+      : "r6"
+  );
+
+  return ret;
+}
+
+// ---- example 51: Syntax.rst.txt#block51 ----
+// This function returns the value arg + 2
+fn foo(arg : i16) i16 {
+  var x : i16 = arg;
+
+  // This and the next line are commented out: x will not be incremented by 1
+  // x += 1;
+
+  x += 2; // Increment x by 2
+
+  return x;
+}
+
+// ---- example 52: Builtins.rst.txt#block1 ----
+@activate(id);
+
+// ---- example 53: Builtins.rst.txt#block2 ----
+const task_id: local_task_id = @get_local_task_id(10);
+comptime {
+  @bind_local_task(my_task, task_id);
+}
+
+fn foo() void {
+  // make my_task eligible to be picked by task picker
+  @activate(task_id);
+}
+
+// ---- example 54: Builtins.rst.txt#block3 ----
+@as(result_type, value);
+
+// ---- example 55: Builtins.rst.txt#block4 ----
+// Convert the integer literal 10 into the 16-bit float value 10.0.
+@as(f16, 10);
+
+// Convert the float literal 10.2 into the 16-bit integer value 10.
+@as(i16, 10.2);
+
+// ---- example 56: Builtins.rst.txt#block5 ----
+@assert(cond);
+
+// ---- example 57: Builtins.rst.txt#block6 ----
+task t(wavelet : i16) void {
+  @assert(wavelet > 10);
+}
+
+// ---- example 58: Builtins.rst.txt#block7 ----
+@bitcast(result_type, value);
+
+// ---- example 59: Builtins.rst.txt#block8 ----
+// Convert the IEEE-754 binary16 value 1.0 into its hex representation
+// 0x3c00.
+const one: f16 = 1.0;
+@bitcast(u16, one);
+
+// Produce a 16-bit NaN value.
+const all_ones: u16 = 0xffff;
+@bitcast(f16, all_ones);
+
+// ---- example 60: Builtins.rst.txt#block9 ----
+@bind_control_task(this_control_task, this_control_task_id);
+
+// ---- example 61: Builtins.rst.txt#block10 ----
+const my_task_id: control_task_id = @get_control_task_id(35);
+task my_task() void {}
+
+comptime {
+  @bind_control_task(my_task, my_task_id);
+}
+
+// ---- example 62: Builtins.rst.txt#block11 ----
+@bind_data_task(this_data_task, this_data_task_id);
+
+// ---- example 63: Builtins.rst.txt#block12 ----
+// On WSE-2, data_task_ids are created from routable colors
+const my_task_id: data_task_id = @get_data_task_id(@get_color(0));
+
+// A data task takes payload of wavelet as an argument
+task my_task(data: f32) void {}
+
+comptime {
+  @bind_data_task(my_task, my_task_id);
+}
+
+// ---- example 64: Builtins.rst.txt#block13 ----
+@bind_local_task(this_local_task, this_local_task_id);
+
+// ---- example 65: Builtins.rst.txt#block14 ----
+const my_task_id: local_task_id = @get_local_task_id(10);
+task my_task() void {}
+
+comptime {
+  @bind_local_task(my_task, my_task_id);
+}
+
+// ---- example 66: Builtins.rst.txt#block15 ----
+@block(id);
+
+// ---- example 67: Builtins.rst.txt#block16 ----
+// WSE-2 example
+const task_id: local_task_id = @get_local_task_id(10);
+comptime {
+  @bind_local_task(my_task, task_id);
+}
+
+fn foo() void {
+  // Prevent my_task from running whenever my_task is activated
+  @block(task_id);
+}
+
+// ---- example 68: Builtins.rst.txt#block17 ----
+@comptime_assert(cond);
+@comptime_assert(cond, message);
+
+// ---- example 69: Builtins.rst.txt#block18 ----
+param size: u16;
+
+fn foo() void {
+  @comptime_assert(size > 0 and size < 16);
+  @comptime_assert(size > 0 and size < 16,
+                   "size should be between 0 and 16");
+}
+
+// ---- example 70: Builtins.rst.txt#block19 ----
+@comptime_print(val1, val2, ...);
+
+// ---- example 71: Builtins.rst.txt#block20 ----
+fn foo() void {
+  const my_struct = .{.x = 0, .dir = NORTH};
+  @comptime_print(my_struct); // prints the contents of `my_struct`.
+
+  if (false) {
+    @comptime_print("hello"); // not printed.
+  }
+
+  for ([2]i16 {1, 2}) |val| {
+    @comptime_print("hello world"); // printed once.
+    @comptime_print(val); // error: val is not comptime.
+  }
+
+  comptime {
+    for ([2]i16 {1, 2}) |val| {
+      @comptime_print(val); // all values are printed.
+    }
+  };
+}
+
+// ---- example 72: Builtins.rst.txt#block21 ----
+@concat_structs(this_struct, another_struct);
+
+// ---- example 73: Builtins.rst.txt#block22 ----
+const x = .{ .foo = 10 };
+const y = .{ .bar = -1 };
+
+// Produce an anonymous struct z, with the value .{ .foo = 10, .bar = -1 }.
+const z = @concat_structs(x, y);
+
+// ---- example 74: Builtins.rst.txt#block23 ----
+@constants(tensor_type, value);
+
+// ---- example 75: Builtins.rst.txt#block24 ----
+// Initialize a tensor of four rows and five columns with the same value 10.
+const matrix = @constants([4,5]i16, 10);
+
+// ---- example 76: Builtins.rst.txt#block25 ----
+@dimensions(array_type);
+
+// ---- example 77: Builtins.rst.txt#block26 ----
+const array_type_3d = [3, 5, 7]f16;
+const dims = @dimensions(array_type_3d);
+// dims is a 1D array of length 3 with values [3, 5, 7]
+
+// ---- example 78: Builtins.rst.txt#block27 ----
+@element_count(array_type);
+
+// ---- example 79: Builtins.rst.txt#block28 ----
+const array_type_3d = [3, 5, 7]f16;
+const num_elements = @element_count(array_type_3d);
+// num_elements == 105
+
+// ---- example 80: Builtins.rst.txt#block29 ----
+@element_type(array_type);
+
+// ---- example 81: Builtins.rst.txt#block30 ----
+const array_type_3d = [3, 5, 7]f16;
+const elem_type = @element_type(array_type_3d);
+// elem_type == f16
+
+// ---- example 82: Builtins.rst.txt#block31 ----
+@field(some_struct, field_name);
+
+// ---- example 83: Builtins.rst.txt#block32 ----
+var my_struct = .{.a = 10};
+
+// returns the value of field 'a'
+const a = @field(my_struct, "a");
+
+// The 'a' field of 'my_struct' will be assigned the value '20'
+@field(my_struct, "a") = 20;
+
+// ---- example 84: Builtins.rst.txt#block33 ----
+@fp16();
+
+// ---- example 85: Builtins.rst.txt#block34 ----
+if (@is_same_type(@fp16(), cb16)) {
+   @comptime_print("compiling with --fp16-format=cb16");
+}
+
+// A simple function defined in terms of the selected runtime FP16 format.
+// For example, if the code is compiled with --fp16-format=bf16, square will
+// have type 'fn(bf16) bf16'
+fn square(x: @fp16()) @fp16() {
+   return x * x;
+}
+
+// ---- example 86: Builtins.rst.txt#block35 ----
+@get_array(string);
+
+// ---- example 87: Builtins.rst.txt#block36 ----
+const s = "abc";
+
+// The type of 'arr' will be [3]u8.
+const arr = @get_array(s);
+
+// 'a', 'b', 'c' are 97, 98, 99 in UTF-8.
+@comptime_assert(arr[0] == 97);
+@comptime_assert(arr[1] == 98);
+@comptime_assert(arr[2] == 99);
+
+// The type of 'arr_with_terminator' will be [4]u8.
+const arr_with_terminator = @get_array(@strcat(s, "\x00"));
+@comptime_assert(arr[0] == 97);
+@comptime_assert(arr[1] == 98);
+@comptime_assert(arr[2] == 99);
+@comptime_assert(arr[3] == 0);
+
+// Although 'has_unicode' only has five characters, its UTF-8 encoding is 15
+// bytes in length, because each Japanese hiragana character takes 3 bytes
+// in UTF-8 encoding.
+const has_unicode = "こんにちは";
+
+// The type of 'unicode_arr' will be [15]u8.
+const unicode_arr = @get_array(has_unicode);
+
+// The first character in the string is "HIRAGANA LETTER KO", which happens
+// to be encoded in UTF-8 as the bytes E3 81 93.
+@comptime_assert(unicode_arr[0] == 0xe3);
+@comptime_assert(unicode_arr[1] == 0x81);
+@comptime_assert(unicode_arr[2] == 0x93);
+
+// The last character in the string is "HIRAGANA LETTER HA", which happens
+// to be encoded in UTF-8 as the bytes E3 81 AF.
+@comptime_assert(unicode_arr[12] == 0xe3);
+@comptime_assert(unicode_arr[13] == 0x81);
+@comptime_assert(unicode_arr[14] == 0xaf);
+
+// ---- example 88: Builtins.rst.txt#block37 ----
+@get_color(color_id);
+
+// ---- example 89: Builtins.rst.txt#block38 ----
+// The type of 'config' becomes a machine-word-sized unsigned
+// integer type.
+var config = @get_config(addr);
+
+@get_config(addr, accessed_range);
+@get_config(addr, accessed_ranges);
+
+// ---- example 90: Builtins.rst.txt#block39 ----
+comptime {
+  // The value '42' will be stored in the configuration address '0x7e00'
+  // before the program begins execution.
+  @set_config(0x7e00, 42);
+
+  // The previously-set value '42' will be retrieved from the configuration
+  // address '0x7e00'.
+  const old_value = @get_config(0x7e00);
+
+  // This call will overwrite the previously set value in the configuration
+  // address `0x7e00`.
+  const new_value = old_value + 3;
+  @set_config(0x7e00, new_value);
+}
+
+var config: [N]u16;
+const base_addr = 0x7e00;
+task foo(i: u16) void {
+  // Read a configuration register at runtime.
+  config[i] = @get_config(base_addr + i);
+
+  // Read a configuration register that is known to occur within the range
+  // [base_addr, base_addr + N].
+  config[i] = @get_config(base_addr + i, .{base_addr, base_addr + N});
+
+  // Read a configuration register that is known to occur within the ranges
+  // [base_addr, base_addr + 4] or [base_addr + 8, base_addr + N].
+  config[i] = @get_config(base_addr + i, .{.{base_addr, base_addr + 4},
+                                           .{base_addr + 8, base_addr + N}});
+}
+
+// ---- example 91: Builtins.rst.txt#block40 ----
+// The type of 'config' becomes a machine-word-sized unsigned
+// integer type.
+var config = @get_config_unchecked(addr);
+
+// ---- example 92: Builtins.rst.txt#block41 ----
+var config: [N]u16;
+const base_addr = 0x7e00;
+task foo(i: u16) void {
+  config[i] = @get_config_unchecked(base_addr + i);
+}
+
+// ---- example 93: Builtins.rst.txt#block42 ----
+@get_control_task_id(id);
+
+// ---- example 94: Builtins.rst.txt#block43 ----
+@get_data_task_id(id);
+
+// ---- example 95: Builtins.rst.txt#block44 ----
+@get_filter_id(color_value);
+
+// ---- example 96: Builtins.rst.txt#block45 ----
+@get_input_queue(queue_id);
+
+// ---- example 97: Builtins.rst.txt#block46 ----
+@get_int(value);
+
+// ---- example 98: Builtins.rst.txt#block47 ----
+const an_id = @get_local_task_id(29);
+const a_num : i8 = -10;
+const an_enum = enum(u32) {
+  FOO = 1,
+  BAR = 2,
+  BAZ = 3
+};
+
+comptime {
+   const an_id_int = @get_int(an_id);
+   @comptime_assert(@is_same_type(@type_of(an_id_int), u16));
+   @comptime_assert(an_int == 29);
+
+   const another_num = @get_int(a_num);
+   @comptime_assert(@is_same_type(@type_of(another_num), i8));
+   @comptime_assert(another_num == -10);
+
+   const foo = @get_int(an_enum.FOO);
+   @comptime_assert(@is_same_type(@type_of(foo), u32));
+   @comptime_assert(foo == 1);
+}
+
+// ---- example 99: Builtins.rst.txt#block48 ----
+@get_local_task_id(id);
+
+// ---- example 100: Builtins.rst.txt#block49 ----
+@get_output_queue(queue_id);
+
+// ---- example 101: Builtins.rst.txt#block50 ----
+@get_rectangle();
+
+// ---- example 102: Builtins.rst.txt#block51 ----
+comptime {
+  const rectangle = @get_rectangle();
+  // rectangle = .{
+  //   .width = <width>, .height = <height>,
+  //   .fabric = {
+  //      .width = <fabric_width>, .height = <fabric_height>,
+  //   },
+  //   .offsets = {
+  //      .width = <offset_width>, .height = <offset_height>,
+  //   }
+  // }
+}
+
+// ---- example 103: Builtins.rst.txt#block52 ----
+@get_string_from_byte(byte);
+
+// ---- example 104: Builtins.rst.txt#block53 ----
+const s = @get_string_from_byte(65);   // s == "A"
+const t = @get_string_from_byte('A');  // t == "A"
+const u = @get_string_from_byte('\n'); // u == "\n"
+const v = @get_string_from_byte(0);    // v == "\x00"
+
+// ---- example 105: Builtins.rst.txt#block54 ----
+@has_field(some_struct, field_name);
+
+// ---- example 106: Builtins.rst.txt#block55 ----
+@has_field(.{.blah = 10}, "blah"); // returns true.
+
+// ---- example 107: Builtins.rst.txt#block56 ----
+@import_comptime_value(type, comptime_string);
+
+// ---- example 108: Builtins.rst.txt#block57 ----
+// array.json
+[1,2,3,4,5,6,7,8]
+
+// csl example
+const json = @import_comptime_value([8]u16, "array.json");
+
+comptime {
+   for(@range(u16, 8)) |i| {
+      @comptime_assert(json[i] == i+1);
+   }
+}
+
+// ---- example 109: Builtins.rst.txt#block58 ----
+@initialize_queue(queue);
+@initialize_queue(queue, config);
+
+// ---- example 110: Builtins.rst.txt#block59 ----
+const rx = @get_color(4);
+const tx = @get_color(5);
+
+comptime {
+  // associates queue ID 3 with the color rx (4)
+  @initialize_queue(@get_input_queue(3), .{ .color = rx });
+
+  // ensures that output queue 5 is properly initialized at startup
+  if (@is_arch("wse2")) {
+    @initialize_queue(@get_output_queue(5));
+
+  } else if (@is_arch("wse3")) {
+    // Associates output queue ID 4 with the color tx (5)
+    @initialize_queue(@get_output_queue(4), .{ .color = tx });
+
+    // Associates input queue ID 0 with color rx (4). In addition,
+    // it assigns a control task table ID of '4' to this input queue.
+    // Control wavelets arriving through this input queue will be
+    // directed to a separate control task table which is identified
+    // by the `.ctrl_table_id` field.
+    @initialize_queue(@get_input_queue(0),
+      .{ .color = rx, .ctrl_table_id = 4 });
+ }
+
+// ---- example 111: Builtins.rst.txt#block60 ----
+const rx = @get_color(4);
+const rxq = @get_input_queue(3);
+
+comptime {
+  // associates the queue rxq (3) with the color rx (4) and high microthread
+  // priority
+  if (@is_arch("wse2"))
+    @initialize_queue(rxq, .{ .color = rx, .priority = .{ .high = true } });
+}
+
+// ---- example 112: Builtins.rst.txt#block61 ----
+@is_arch(an_arch);
+
+// ---- example 113: Builtins.rst.txt#block62 ----
+/// Enable logic that is only valid if we are compiling
+/// for the WSE-2 architecture.
+if (@is_arch("wse2")) {
+  ... WSE-2-specific logic ...
+}
+
+// ---- example 114: Builtins.rst.txt#block63 ----
+@is_comptime();
+
+// ---- example 115: Builtins.rst.txt#block64 ----
+fn foo() i32 {
+  if (@is_comptime()) {
+    // This branch is always comptime.
+    return 1;
+  } else {
+    // This branch is never comptime,
+    // so can call an external library,
+    // and use architecture primitives.
+    return 2;
+  }
+}
+
+var comptime_result = @as(i32, 0);
+var non_comptime_result = @as(i32, 0);
+var init_result = foo(); // returns 1
+
+task mytask() void {
+  comptime_result = comptime foo(); // returns 1
+  non_comptime_result = foo();   // returns 2
+}
+
+comptime {
+  const comptime_block_result = foo(); // return 1
+  ...
+}
+
+// ---- example 116: Builtins.rst.txt#block65 ----
+@is_same_type(this_type, another_type);
+
+// ---- example 117: Builtins.rst.txt#block66 ----
+param myType: type;
+
+// This function uses the appropriate DSD operation based on the `myType`
+// param.
+fn mov(dst: mem1d_dsd, src: mem1d_dsd) void {
+  if (@is_same_type(myType, f16)) {
+    @fmovh(dst, src);
+  } else {
+    @comptime_assert(@is_same_type(myType, f32));
+    @fmovs(dst, src);
+  }
+}
+
+// ---- example 118: Builtins.rst.txt#block67 ----
+@map(callback, Input...);
+@map(callback, Input..., Output);
+
+// ---- example 119: Builtins.rst.txt#block68 ----
+const math_lib = @import_module("<math>");
+const memDSD = @get_dsd(mem1d_dsd, .{.tensor_access = |i|{size} -> A[i, i]);
+const faboutDSD = @get_dsd(fabout_dsd,
+                           .{.extent = size, .fabric_color = blue});
+
+task foo() void {
+  // Compute the square-root of each element of `memDSD` and
+  // send it out to `faboutDSD`.
+  @map(math_lib.sqrt_f16, memDSD, faboutDSD);
+}
+
+// ---- example 120: Builtins.rst.txt#block69 ----
+@ptrcast(destination_ptr_type, ptr);
+
+// ---- example 121: Builtins.rst.txt#block70 ----
+const x:u32 = 10;
+const new_ptr = @ptrcast(i16*, &x);
+
+// ---- example 122: Builtins.rst.txt#block71 ----
+@random16();
+
+// ---- example 123: Builtins.rst.txt#block72 ----
+const x:u16 = @random16();
+const y:i16 = @as(i16, @random16());
+
+// ---- example 124: Builtins.rst.txt#block73 ----
+@range(elem_type, start, stop, step)
+@range(elem_type, stop)
+
+// ---- example 125: Builtins.rst.txt#block74 ----
+@range(i16, 1, 5, 1)       // generates the sequence 1, 2, 3, 4. Note that 5
+                           // is not included
+@range(i32, 2, -3, 1)      // generates 2, 1, 0, -1, -2
+@range(u16, 2, 7, -1)      // empty sequence
+@range(comptime_int, 4)    // generates 0, 1, 2, 3
+
+// ---- example 126: Builtins.rst.txt#block75 ----
+var r = @range(elem_type, start, stop, step)
+var first = @range_start(r);
+var last = @range_stop(r);
+var inc = @range_step(r);
+
+// ---- example 127: Builtins.rst.txt#block76 ----
+const r = @range(i32, 3, 9, 2);
+const start = @range_start(r);
+// start == 3 of type i32
+
+var stop_arg : u32 = 13;
+var r2 = @range(u32, stop_arg);
+var stop = @range_stop(r2);
+// stop == stop_arg
+
+// ---- example 128: Builtins.rst.txt#block77 ----
+@rank(array_type);
+
+// ---- example 129: Builtins.rst.txt#block78 ----
+const array_type_3d = [3, 5, 7]f16;
+const rank = @rank(array_type_3d);
+// rank == 3
+
+// ---- example 130: Builtins.rst.txt#block79 ----
+@set_active_prng(prng_id);
+
+// ---- example 131: Builtins.rst.txt#block80 ----
+var prng_id: u16 = 2;
+@set_active_prng(prng_id);
+
+// ---- example 132: Builtins.rst.txt#block81 ----
+@set_color_config(x_coord, y_coord, this_color, config);
+@set_local_color_config(this_color, config);
+
+// ---- example 133: Builtins.rst.txt#block82 ----
+color main_color;
+color other_color;
+
+layout {
+  // Route wavelets of color main_color from west to ramp and east.
+  const routes = .{ .rx = .{ WEST }, .tx = .{ RAMP, EAST } };
+  @set_color_config(0, 0, main_color, .{ .routes = routes });
+}
+
+comptime {
+  // Route wavelets of color main_color from west to ramp and east.
+  const main_route = .{ .rx = .{ WEST }, .tx = .{ RAMP, EAST } };
+  @set_local_color_config(main_color, .{ .routes = main_route });
+}
+
+// ---- example 134: Builtins.rst.txt#block83 ----
+const route = .{ .rx = .{ WEST }, .tx = .{ RAMP },
+                 .pos1 = .{ .rx = EAST } };
+@set_local_color_config(red, route);
+
+// ---- example 135: Builtins.rst.txt#block84 ----
+const route = .{ .rx = .{ WEST }, .tx = .{ RAMP },
+                 .pos3 = .{ .rx = EAST }, .ring_mode = true };
+@set_local_color_config(red, route);
+
+// ---- example 136: Builtins.rst.txt#block85 ----
+const filter = .{.kind = .{.counter = true}, .count_data = true,
+                 .limit1 = 5, .max_counter = 4};
+@set_local_color_config(red, filter);
+
+// ---- example 137: Builtins.rst.txt#block86 ----
+@set_config(addr, config_value);
+@set_config(addr, config_value, accessed_range);
+@set_config(addr, config_value, accessed_ranges);
+
+// ---- example 138: Builtins.rst.txt#block87 ----
+comptime {
+  // The value '42' will be stored in the configuration address '0x7e00'
+  // before the program begins execution.
+  @set_config(0x7e00, 42);
+
+  // This call will overwrite the previously set value in the configuration
+  // address `0x7e00`.
+  const new_value = old_value + 3;
+  @set_config(0x7e00, new_value);
+}
+
+var addr: u16;
+task foo(value: u16) void {
+  // Writes 'value' at the configuration address 'addr' at runtime.
+  @set_config(addr, value);
+
+  // Re-writes 'value'. The compiler will not optimize away the
+  // first write because it is considered volatile.
+  @set_config(addr, value);
+
+  // Write 'value' at the configuration address 'addr', where 'addr' is known
+  // to occur within the range [0x7e00, 0x7e0f].
+  @set_config(addr, value, .{0x7e00, 0x7e0f});
+
+  // Write 'value' at the configuration address 'addr', where 'addr' is known
+  // to occur within one of the ranges [0x7e00, 0x7e0f], [0x7e20, 0x7e2f], or
+  // [0x7e40, 0x7e4f].
+  @set_config(addr, value, .{.{0x7e00, 0x7e0f}, .{0x7e20, 0x7e2f},
+                             .{0x7e40, 0x7e4f}});
+}
+
+// ---- example 139: Builtins.rst.txt#block88 ----
+@set_config_unchecked(addr, config_value);
+
+// ---- example 140: Builtins.rst.txt#block89 ----
+var addr: u16;
+task foo(value: u16) void {
+  @set_config_unchecked(addr, value);
+}
+
+// ---- example 141: Builtins.rst.txt#block90 ----
+@set_rectangle(width, height);
+
+// ---- example 142: Builtins.rst.txt#block91 ----
+layout {
+  // Use just one processing element for running this kernel.
+  @set_rectangle(1, 1);
+}
+
+// ---- example 143: Builtins.rst.txt#block92 ----
+@set_teardown_handler(this_func, this_color);
+
+// ---- example 144: Builtins.rst.txt#block93 ----
+fn foo() void {
+  ...
+}
+const blue = @get_color(0);
+
+comptime {
+  @set_teardown_handler(foo, blue);
+}
+
+// ---- example 145: Builtins.rst.txt#block94 ----
+@set_tile_code(x_coord, y_coord);
+@set_tile_code(x_coord, y_coord, filename);
+@set_tile_code(x_coord, y_coord, filename, param_binding);
+
+// ---- example 146: Builtins.rst.txt#block95 ----
+layout {
+  // Specify to the compiler that *this* file contains code for PE #0,0.
+  @set_tile_code(0, 0);
+
+  // Inform compiler that code for PE #0,1 is in file "program.csl", relative
+  // to the file that contains this `layout` block.
+  @set_tile_code(0, 1, "program.csl");
+
+  // Inform compiler about the location of the code using an absolute path.
+  @set_tile_code(0, 2, "/var/lib/csl/modules/code.csl");
+
+  // Instruct the compiler to use the file "other.csl" for code for PE #0,3.
+  // Also, initialize the parameters `foo` and `bar` in that file.
+  @set_tile_code(0, 3, "other.csl", .{ .foo = 10, .bar = -1 });
+}
+
+// ---- example 147: Builtins.rst.txt#block96 ----
+@strcat(str1, str2, ..., strN);
+
+// ---- example 148: Builtins.rst.txt#block97 ----
+@strcat("abc", "123");           // returns "abc123"
+@strcat("hello", " ", "world!"); // returns "hello world!"
+@strcat("abc");                  // returns "abc"
+@strcat("");                     // returns ""
+@strcat();                       // returns ""
+
+// ---- example 149: Builtins.rst.txt#block98 ----
+@strlen(str);
+
+// ---- example 150: Builtins.rst.txt#block99 ----
+@strlen("");                                 // returns 0
+@strlen("abc123");                           // returns 6
+@strlen(if (42 == 42) "abc" else "abc123");  // returns 3
+
+// ---- example 151: Builtins.rst.txt#block100 ----
+@type_of(any_expression);
+
+// ---- example 152: Builtins.rst.txt#block101 ----
+@unblock(id);
+
+// ---- example 153: Builtins.rst.txt#block102 ----
+const task_id: local_task_id = @get_local_task_id(10);
+comptime {
+  @bind_local_task(my_task, task_id);
+  @block(task_id);
+}
+
+fn foo() void {
+  // allow my_task to be run whenever my_task is activated
+  @unblock(task_id);
+}
+
+// ---- example 154: Builtins.rst.txt#block103 ----
+@zeros(tensor_type);
+
+// ---- example 155: Builtins.rst.txt#block104 ----
+// Initialize a tensor of four rows and five columns with all zeros.
+const matrix = @zeros([4,5]f16);
+
+// ---- example 156: Builtins.rst.txt#block105 ----
+@export_name(name, type);
+@export_name(name, type, isMutable);
+
+// ---- example 157: Builtins.rst.txt#block106 ----
+layout {
+  // Declare that symbolic name "A" can only be advertised
+  // with type 'i16' by one or more PEs. The advertised
+  // symbol must also be mutable (i.e., declared as 'var').
+  @export_name("A", i16, true);
+
+  // Declare that symbol name "foo" can only be advertised
+  // as a function with type 'fn(f32)void' by one or more
+  // PEs.
+  @export_name("foo", fn(f32)void);
+}
+
+// ---- example 158: Builtins.rst.txt#block107 ----
+@export_symbol(symbol);
+@export_symbol(symbol, name);
+
+// ---- example 159: Builtins.rst.txt#block108 ----
+var A: i16;
+fn bar(a: f32) void {...}
+
+comptime {
+  // Advertise symbol 'A' to the host. Since no 'name'
+  // is provided, the default name would be the symbol's
+  // name, i.e., 'A'.
+  @export_symbol(A);
+
+  // Advertise function 'bar' as 'foo' to the host.
+  @export_symbol(bar, "foo");
+}
+
+// ---- example 160: Builtins.rst.txt#block109 ----
+@get_symbol_id(symbol);
+
+// ---- example 161: Builtins.rst.txt#block110 ----
+var A: i16;
+fn bar(a: f32) void {...}
+
+task main(idx: u16) void {
+  // If the incoming wavelet corresponds to the unique integer
+  // id for 'A' then use 'A'.
+  // If the incoming wavelet corresponds to the unique integer
+  // id for 'bar' the call 'bar'.
+  if (@get_symbol_id(A) == idx) {
+    A = 42;
+  } else if (@get_symbol_id(bar) == idx) {
+    bar(...);
+  }
+}
+
+// ---- example 162: Builtins.rst.txt#block111 ----
+@get_symbol_value(type, id);
+
+// ---- example 163: Builtins.rst.txt#block112 ----
+var A: i16;
+var B: i16;
+
+task main(idx: u16) void {
+  // Given an integer identifier passed with a wavelet,
+  // return the value of 'A' or 'B' depending on the value
+  // of 'idx'.
+  var value = @get_symbol_value(i16, idx);
+  ...
+}
+
+// ---- example 164: Builtins.rst.txt#block113 ----
+@get_tensor_ptr(id);
+
+// ---- example 165: Builtins.rst.txt#block114 ----
+var A_ptr: [*]f16 = &A;
+var B_ptr: *[size]i32 = &B;
+
+comptime {
+  @export_symbol(A_ptr);
+  @export_symbol(B_ptr);
+}
+
+task main(idx: u16) void {
+  // Given an integer identifier passed with a wavelet,
+  // return the address of 'A' or 'B' depending on the value
+  // of 'idx'.
+  var ptr = @get_tensor_ptr(idx);
+  ...
+}
+
+// ---- example 166: Builtins.rst.txt#block115 ----
+@has_exported_tensors();
+
+// ---- example 167: Builtins.rst.txt#block116 ----
+task main(idx: u16) void {
+  // If there are no exported tensors, the body
+  // of the conditional branch will be removed.
+  if (@has_exported_tensors()) {
+      ...
+      var ptr = @get_tensor_ptr(idx);
+      ...
+  }
+}
+
+// ---- example 168: Builtins.rst.txt#block117 ----
+@rpc(task_id);
+
+// ---- example 169: Builtins.rst.txt#block118 ----
+const rpc_color = @get_color(22);
+const rpc_task_id = @get_data_task_id(rpc_color);
+
+fn foo(a: u16, b: f32) void {...}
+
+comptime {
+  @export_symbol(foo);
+  // Creates an RPC server listening to color '22' through
+  // a wavelet-triggered task bound to data-task ID 'rpc_task_id'.
+  // This RPC server can only dispatch calls to 'foo'.
+  // Any other RPCs will be ignored.
+  @rpc(rpc_task_id);
+
+  // The user needs to ensure that traffic on color '22'
+  // is directed into the RPC server.
+  @set_local_color_config(rpc_color, .{.routes =
+                                     .{.rx = .{WEST},
+                                       .tx = .{RAMP}
+                                      }});
+}
+
+// ---- example 170: Builtins.rst.txt#block119 ----
+@add16(dest_dsd, src_dsd1,  src_dsd2);
+@add16(dest_dsd, i16_value, src_dsd1);
+@add16(dest_dsd, u16_value, src_dsd1);
+@add16(dest_dsd, src_dsd1,  i16_value);
+@add16(dest_dsd, src_dsd1,  u16_value);
+
+// ---- example 171: Builtins.rst.txt#block120 ----
+@addc16(dest_dsd, src_dsd1,  src_dsd2);
+@addc16(dest_dsd, i16_value, src_dsd1);
+@addc16(dest_dsd, u16_value, src_dsd1);
+@addc16(dest_dsd, src_dsd1,  i16_value);
+@addc16(dest_dsd, src_dsd1,  u16_value);
+
+// ---- example 172: Builtins.rst.txt#block121 ----
+@and16(dest_dsd, src_dsd1,  src_dsd2);
+@and16(dest_dsd, i16_value, src_dsd1);
+@and16(dest_dsd, u16_value, src_dsd1);
+@and16(dest_dsd, src_dsd1,  i16_value);
+@and16(dest_dsd, src_dsd1,  u16_value);
+
+// ---- example 173: Builtins.rst.txt#block122 ----
+// count leading zeros
+@clz(dest_dsd, src_dsd1);
+@clz(dest_dsd, i16_value);
+@clz(dest_dsd, u16_value);
+
+// ---- example 174: Builtins.rst.txt#block123 ----
+// count trailing zeros
+@ctz(dest_dsd, src_dsd1);
+@ctz(dest_dsd, i16_value);
+@ctz(dest_dsd, u16_value);
+
+// ---- example 175: Builtins.rst.txt#block124 ----
+@fabsh(dest_dsd, src_dsd1);
+@fabsh(dest_dsd, fp16_value);
+
+// ---- example 176: Builtins.rst.txt#block125 ----
+@fabss(dest_dsd, src_dsd1);
+@fabss(dest_dsd, f32_value);
+
+// ---- example 177: Builtins.rst.txt#block126 ----
+@faddh(dest_dsd,    src_dsd1,  src_dsd2);
+@faddh(dest_dsd,    fp16_value, src_dsd1);
+@faddh(dest_dsd,    src_dsd1,  fp16_value);
+@faddh(fp16_pointer, fp16_value, src_dsd1);
+
+// ---- example 178: Builtins.rst.txt#block127 ----
+@faddhs(dest_dsd,    src_dsd1,  src_dsd2);
+@faddhs(dest_dsd,    fp16_value, src_dsd1);
+@faddhs(dest_dsd,    src_dsd1,  fp16_value);
+@faddhs(f32_pointer, f32_value, src_dsd1);
+
+// ---- example 179: Builtins.rst.txt#block128 ----
+@fadds(dest_dsd,    src_dsd1,  src_dsd2);
+@fadds(dest_dsd,    f32_value, src_dsd1);
+@fadds(dest_dsd,    src_dsd1,  f32_value);
+@fadds(f32_pointer, f32_value, src_dsd1);
+
+// ---- example 180: Builtins.rst.txt#block129 ----
+@fh2s(dest_dsd, src_dsd1);
+@fh2s(dest_dsd, fp16_value);
+
+// ---- example 181: Builtins.rst.txt#block130 ----
+@fh2xp16(dest_dsd,    src_dsd1);
+@fh2xp16(dest_dsd,    fp16_value);
+@fh2xp16(i16_pointer, fp16_value);
+
+// ---- example 182: Builtins.rst.txt#block131 ----
+@fmach(dest_dsd, src_dsd1, src_dsd2, fp16_value);
+
+// ---- example 183: Builtins.rst.txt#block132 ----
+@fmachs(dest_dsd, src_dsd1, src_dsd2, fp16_value);
+
+// ---- example 184: Builtins.rst.txt#block133 ----
+@fmacs(dest_dsd, src_dsd1, src_dsd2, f32_value);
+
+// ---- example 185: Builtins.rst.txt#block134 ----
+@fmaxh(dest_dsd,    src_dsd1,  src_dsd2);
+@fmaxh(dest_dsd,    fp16_value, src_dsd1);
+@fmaxh(dest_dsd,    src_dsd1,  fp16_value);
+@fmaxh(fp16_pointer, fp16_value, src_dsd1);
+
+// ---- example 186: Builtins.rst.txt#block135 ----
+@fmaxs(dest_dsd,    src_dsd1,  src_dsd2);
+@fmaxs(dest_dsd,    f32_value, src_dsd1);
+@fmaxs(dest_dsd,    src_dsd1,  f32_value);
+@fmaxs(f32_pointer, f32_value, src_dsd1);
+
+// ---- example 187: Builtins.rst.txt#block136 ----
+@fmovh(dest_dsd,    src_dsd1);
+@fmovh(fp16_pointer, src_dsd1);
+@fmovh(dest_dsd,    fp16_value);
+
+// ---- example 188: Builtins.rst.txt#block137 ----
+@fmovs(dest_dsd,    src_dsd1);
+@fmovs(f32_pointer, src_dsd1)
+@fmovs(dest_dsd,    f32_value);
+
+// ---- example 189: Builtins.rst.txt#block138 ----
+@fmulh(dest_dsd,    src_dsd1,  src_dsd2);
+@fmulh(dest_dsd,    fp16_value, src_dsd1);
+@fmulh(dest_dsd,    src_dsd1,  fp16_value);
+@fmulh(fp16_pointer, fp16_value, src_dsd1);
+
+// ---- example 190: Builtins.rst.txt#block139 ----
+@fmuls(dest_dsd,    src_dsd1,  src_dsd2);
+@fmuls(dest_dsd,    f32_value, src_dsd1);
+@fmuls(dest_dsd,    src_dsd1,  f32_value);
+@fmuls(f32_pointer, f32_value, src_dsd1);
+
+// ---- example 191: Builtins.rst.txt#block140 ----
+@fnegh(dest_dsd, src_dsd1);
+@fnegh(dest_dsd, fp16_value);
+
+// ---- example 192: Builtins.rst.txt#block141 ----
+@fnegs(dest_dsd, src_dsd1);
+@fnegs(dest_dsd, f32_value);
+
+// ---- example 193: Builtins.rst.txt#block142 ----
+@fnormh(fp16_pointer, fp16_value);
+
+// ---- example 194: Builtins.rst.txt#block143 ----
+@fnorms(f32_pointer, f32_value);
+
+// ---- example 195: Builtins.rst.txt#block144 ----
+@fs2h(dest_dsd, src_dsd1);
+@fs2h(dest_dsd, f32_value);
+
+// ---- example 196: Builtins.rst.txt#block145 ----
+@fs2xp16(dest_dsd,    src_dsd1);
+@fs2xp16(dest_dsd,    f32_value);
+@fs2xp16(i16_pointer, f32_value);
+
+// ---- example 197: Builtins.rst.txt#block146 ----
+@fscaleh(fp16_pointer, fp16_value, i16_value);
+
+// ---- example 198: Builtins.rst.txt#block147 ----
+@fscales(f32_pointer, f32_value, i16_value);
+
+// ---- example 199: Builtins.rst.txt#block148 ----
+@fsubh(dest_dsd,    src_dsd1,  src_dsd2);
+@fsubh(dest_dsd,    fp16_value, src_dsd1);
+@fsubh(dest_dsd,    src_dsd1,  fp16_value);
+@fsubh(fp16_pointer, fp16_value, src_dsd1);
+
+// ---- example 200: Builtins.rst.txt#block149 ----
+@fsubs(dest_dsd,    src_dsd1,  src_dsd2);
+@fsubs(dest_dsd,    f32_value, src_dsd1);
+@fsubs(dest_dsd,    src_dsd1,  f32_value);
+@fsubs(f32_pointer, f32_value, src_dsd1);
+
+// ---- example 201: Builtins.rst.txt#block150 ----
+@mov16(dest_dsd,    src_dsd1);
+@mov16(i16_pointer, src_dsd1);
+@mov16(u16_pointer, src_dsd1);
+@mov16(dest_dsd,    i16_value);
+@mov16(dest_dsd,    u16_value);
+
+// ---- example 202: Builtins.rst.txt#block151 ----
+@mov32(dest_dsd,    src_dsd1);
+@mov32(i32_pointer, src_dsd1);
+@mov32(u32_pointer, src_dsd1);
+@mov32(dest_dsd,    i32_value);
+@mov32(dest_dsd,    u32_value);
+
+// ---- example 203: Builtins.rst.txt#block152 ----
+@or16(dest_dsd, src_dsd1,  src_dsd2);
+@or16(dest_dsd, i16_value, src_dsd1);
+@or16(dest_dsd, u16_value, src_dsd1);
+@or16(dest_dsd, src_dsd1,  i16_value);
+@or16(dest_dsd, src_dsd1,  u16_value);
+
+// ---- example 204: Builtins.rst.txt#block153 ----
+@popcnt(dest_dsd, src_dsd1);
+@popcnt(dest_dsd, i16_value);
+@popcnt(dest_dsd, u16_value);
+
+// ---- example 205: Builtins.rst.txt#block154 ----
+@sar16(dest_dsd, src_dsd1,  src_dsd2);
+@sar16(dest_dsd, i16_value, src_dsd1);
+@sar16(dest_dsd, u16_value, src_dsd1);
+@sar16(dest_dsd, src_dsd1,  i16_value);
+@sar16(dest_dsd, src_dsd1,  u16_value);
+
+// ---- example 206: Builtins.rst.txt#block155 ----
+@sll16(dest_dsd, src_dsd1,  src_dsd2);
+@sll16(dest_dsd, i16_value, src_dsd1);
+@sll16(dest_dsd, u16_value, src_dsd1);
+@sll16(dest_dsd, src_dsd1,  i16_value);
+@sll16(dest_dsd, src_dsd1,  u16_value);
+
+// ---- example 207: Builtins.rst.txt#block156 ----
+@slr16(dest_dsd, src_dsd1,  src_dsd2);
+@slr16(dest_dsd, i16_value, src_dsd1);
+@slr16(dest_dsd, u16_value, src_dsd1);
+@slr16(dest_dsd, src_dsd1,  i16_value);
+@slr16(dest_dsd, src_dsd1,  u16_value);
+
+// ---- example 208: Builtins.rst.txt#block157 ----
+@sub16(dest_dsd, src_dsd1, src_dsd2);
+@sub16(dest_dsd, src_dsd1, i16_value);
+@sub16(dest_dsd, src_dsd1, u16_value);
+
+// ---- example 209: Builtins.rst.txt#block158 ----
+@xor16(dest_dsd, src_dsd1,  src_dsd2);
+@xor16(dest_dsd, i16_value, src_dsd1);
+@xor16(dest_dsd, u16_value, src_dsd1);
+@xor16(dest_dsd, src_dsd1,  i16_value);
+@xor16(dest_dsd, src_dsd1,  u16_value);
+
+// ---- example 210: Builtins.rst.txt#block159 ----
+@xp162fh(dest_dsd, src_dsd1);
+@xp162fh(dest_dsd, i16_value);
+@xp162fh(dest_dsd, u16_value);
+
+// ---- example 211: Builtins.rst.txt#block160 ----
+@xp162fs(dest_dsd, src_dsd1);
+@xp162fs(dest_dsd, i16_value);
+@xp162fs(dest_dsd, u16_value);
+
+// ---- example 212: Builtins.rst.txt#block161 ----
+var tensor = [5]i16 {1, 2, 3, 4, 5};
+const dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{5} -> tensor[i] });
+
+fn foo() void {
+  // Add the constant 10 to each element of `tensor`.
+  // After executing this operation, `tensor` contains 11, 12, 13, 14, 15.
+  @add16(dsd, dsd, 10);
+}
+
+// ---- example 213: Builtins.rst.txt#block162 ----
+@dfilt(dsd, configuration);
+
+// ---- example 214: Builtins.rst.txt#block163 ----
+var dsd = @get_dsd(fabin_dsd, .{ .fabric_color = 2, .extent = 10,
+                                 .input_queue = @get_input_queue(1) });
+
+fn foo() void {
+   // Executing this operation causes input queue 1 to drop data wavelets
+   // until 10 control wavelets have been encountered.
+   @dfilt(dsd, .{ .async = true });
+}
+
+// ---- example 215: Builtins_wse3.rst.txt#block1 ----
+@get_ut_id(id);
+
+// ---- example 216: Builtins_wse3.rst.txt#block2 ----
+@queue_flush(queue_id);
+
+// ---- example 217: Builtins_wse3.rst.txt#block3 ----
+const out_q = @get_output_queue(2);
+const fabout = @get_dsd(fabout_dsd, .{..., .output_queue = out_q});
+
+task foo() void {
+  @mov16(fabout, ..., .{.async = true});
+
+  // Will activate the teardown task once 'out_q' is empty.
+  // Note that 'out_q' may not be empty when the microthread
+  // above is done.
+  @queue_flush(out_q);
+}
+
+// ---- example 218: Builtins_wse3.rst.txt#block4 ----
+@set_control_task_table();
+@set_control_task_table(config);
+
+// ---- example 219: Builtins_wse3.rst.txt#block5 ----
+task foo() void {}
+task bar() void {}
+
+comptime {
+  @bind_control_task(foo, @get_control_task_id(10));
+  @bind_local_task(bar, @get_local_task_id(10));
+
+  // Even though 'foo' and 'bar' have the same IDs they do not
+  // clash because this call to @set_control_task_table will
+  // decouple control tasks from data and local tasks. Control
+  // tasks now have their own separate task table.
+  @set_control_task_table(.{.instructions = 8, .stride = 4});
+}
+
+// ---- example 220: Builtins_wse3.rst.txt#block6 ----
+@set_empty_queue_handler(func, queue_id);
+
+// ---- example 221: Builtins_wse3.rst.txt#block7 ----
+const tile_config = @import_module("<tile_config>");
+
+fn foo() void {
+  // Reconfiguration of empty queue takes place here.
+  ...
+  // At the end, ensure that the queue flush status register is reset
+  // to prevent re-entrancy.
+  tile_config.queue_flush.exit();
+}
+const in_q = @get_input_queue(4);
+
+comptime {
+  // Specifies function 'foo' to be executed when 'in_q' is flushed
+  // (i.e., becomes empty) after calling '@queue_flush(in_q)'.
+  @set_empty_queue_handler(foo, in_q);
+}
+
+// ---- example 222: Microthreads_wse3.rst.txt#block1 ----
+const ut0 = @get_ut_id(0);
+const ut1 = @get_ut_id(1);
+const ut2 = @get_ut_id(2);
+const ut3 = @get_ut_id(3);
+const ut4 = @get_ut_id(4);
+
+// These asynchronous DSD operations use two different
+// microthreads (i.e., ut0 and ut1) which means that they
+// can be executed concurrently even if their queues
+// are the same.
+@mov16(out_dsd, in_dsd, .{.async = true, .ut_id = ut0});
+@mov16(out_dsd, in_dsd, .{.async = true, .ut_id = ut1});
+
+// In the case of explicit DSRs, the microthread ID can be
+// specified as a setting to the @load_to_dsr calls.
+@load_to_dsr(out_dsr, out_dsd, .{.async = true, .ut_id = ut2});
+@load_to_dsr(in_dsr, in_dsd, .{.async = true, .ut_id = ut3});
+
+// This operation will use the microthread ID specified by
+// out_dsr according to the .ut_id setting of the respective
+// @load_to_dsr call which is ut2. The microthread ID ut4
+// will be ignored in this case.
+@mov16(out_dsr, in_dsd, .{.async = true, .ut_id = ut4});
+
+// This operation will use the microthread ID specified by
+// the operations's .ut_id setting which is ut4. That's because
+// out_dsd takes priority over in_dsr.
+@mov16(out_dsd, in_dsr, .{.async = true, .ut_id = ut4});
+
+// The .ut_id setting is not required. In this scenario, the
+// microthread ID will be the same as the queue ID of the
+// highest priority fabric operand (i.e., destination > first source >
+// second source ... etc).
+@mov16(out_dsd, in_dsd, .{.async = true});
+
+// ---- example 223: Microthreads_wse3.rst.txt#block2 ----
+const ut0 = @get_ut_id(0);
+var ut: ut_id;
+
+task main() void {
+  // It is possible to block/unblock a microthread
+  // at runtime. The microthread ID may be comptime-known
+  // or not.
+  @unblock(ut0);
+  @block(ut);
+}
+
+// ---- example 224: Comptime.rst.txt#block1 ----
+task foo() void {
+  comptime var bitmap: u16 = 0xffff;
+  bitmap &= 0x0400;
+  ...
+}
+
+// ---- example 225: Comptime.rst.txt#block2 ----
+param bar: u16;
+
+fn foo(arg: u16) u16 {
+  return arg * 2;
+}
+
+task goo() void {
+  var myVar = comptime foo(bar);
+  ...
+}
+
+// ---- example 226: Comptime.rst.txt#block3 ----
+// The 'invalid' term of the following expression will
+// not be evaluated because comptime evaluation will short-circuit
+// on the 'false' term causing the whole expression to evaluate to
+// 'false'.
+const and_result = false and invalid;
+
+// Similarly, the following expression will evaluate to 'true'
+// without evaluating the 'invalid' term.
+const or_result = true or invalid;
+
+// ---- example 227: Comptime.rst.txt#block4 ----
+param mytype : type = f16;
+fn foo() mytype {
+  // Since the predicate of the `if` statement is comptime-known to be
+  // `true`, the compiler will prune the `else` branch, making the code
+  // semantically correct.
+  if (@is_same_type(mytype, f16)) {
+    return 1.0;
+  } else {
+    return 1;
+  }
+}
+
+// ---- example 228: Comptime.rst.txt#block5 ----
+fn foo() void {
+  comptime var sum_values: u16 = 0;
+  comptime var sum_indices: u16 = 0;
+
+  const three: u16 = 3;
+
+  comptime {
+    for ([3]u16 {1, 2, three})  |value, idx| {
+       sum_values += value;
+       sum_indices += idx;
+    }
+  };
+
+  @comptime_assert(sum_values == 6);
+  @comptime_assert(sum_indices == 3);
+}
+
+// ---- example 229: Comptime.rst.txt#block6 ----
+param size: u16;
+
+// global initializers are implicitly comptime
+const identity = createIdentityMatrix();
+
+fn createIdentityMatrix() [size, size]f16 {
+  var result = @zeros([size, size]f16);
+
+  var i: u16 = 0;
+  while (i < size) : (i += 1) {
+    result[i,i] = 1.0;
+  }
+
+  return result;
+}
+
+// ---- example 230: DSDs.rst.txt#block1 ----
+@get_dsd(dsd_type, properties);
+
+// ---- example 231: DSDs.rst.txt#block2 ----
+const array = @zeros([10]u16);
+const tenWords = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{10} -> array[i]
+});
+
+// ---- example 232: DSDs.rst.txt#block3 ----
+const array = @zeros([10]u16);
+const oddElements = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{5} -> array[2 * i + 1]
+});
+
+// ---- example 233: DSDs.rst.txt#block4 ----
+const array = @zeros([10]u16);
+const firstElement = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{10} -> array[0]
+});
+
+// ---- example 234: DSDs.rst.txt#block5 ----
+const array = @zeros([20,20]u16);
+const diagonal = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{20} -> array[i,i]
+});
+
+// ---- example 235: DSDs.rst.txt#block6 ----
+var A: [10]i16;
+// 'access_of_A' is exactly equivalent to:
+// .{.base_address = &A, .offset = 42, .stride = .{2}, .extent = .{10}}
+const access_of_A: comptime_struct = |i|{10} -> A[2*i + 42];
+
+// A 'mem1d_dsd' created through the 'tensor_access' property.
+const dsd1 = @get_dsd(mem1d_dsd, .{.tensor_access = access_of_A});
+
+// A 'mem1d_dsd' created through explicitly specifying properties
+// individually.
+const dsd2 = @get_dsd(mem1d_dsd, .{.base_address = access_of_A.base_address,
+                                   .offset = access_of_A.offset,
+                                   .stride = access_of_A.stride,
+                                   .extent = access_of_A.extent});
+
+// ---- example 236: DSDs.rst.txt#block7 ----
+var A: [10]i16;
+// The '.offset' field defaults to zero.
+const access_of_A = .{.base_address = &A,
+                      .stride = 2,
+                      .extent = 10};
+const dsd = @get_dsd(mem1d_dsd, .{.tensor_access = access_of_A});
+
+// ---- example 237: DSDs.rst.txt#block8 ----
+var ptr: [*]i16;
+task foo(stride: i16, len: u16) void {
+  // Definition of a 'mem1d_dsd' with runtime properties.
+  var dsd = @get_dsd(mem1d_dsd, .{.base_address = ptr,
+                                  .stride = @as(i8, stride),
+                                  .extent = len});
+}
+
+// ---- example 238: DSDs.rst.txt#block9 ----
+const array = @zeros([size]u16);
+const memDSD = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{10} -> array[i],
+  .wavelet_index_offset = true
+});
+
+task my_task() void {
+  // The addition will start at an offset specified
+  // by 'my_index'.
+  @add16(memDSD, memDSD, data, .{.index = my_index});
+
+  // The behavior of this builtin is undefined.
+  @add16(memDSD, memDSD, data);
+}
+
+// ---- example 239: DSDs.rst.txt#block10 ----
+const array = @zeros([4,3]u16);
+const subset = @get_dsd(mem4d_dsd, .{
+  .tensor_access = |i,j|{2,2} -> array[i, j]
+});
+
+// ---- example 240: DSDs.rst.txt#block11 ----
+const array = @zeros([1,2,3,4]u16);
+const subset = @get_dsd(mem4d_dsd, .{
+  .tensor_access = |i,j,k,l|{1,2,1,4} -> array[i, j, 1+k, l]
+});
+
+// ---- example 241: DSDs.rst.txt#block12 ----
+const subset = @get_dsd(mem4d_dsd, .{
+  .tensor_access = |i,j,k,l|{1,1,1,1} -> array[i + j + k + l]
+});
+
+// ---- example 242: DSDs.rst.txt#block13 ----
+var A: [20]i16;
+const dsd1 = @get_dsd(mem4d_dsd, .{
+  .tensor_access = |i,j|{5,5} -> A[2*i + j]
+});
+
+// Equivalent to dsd1
+const dsd2 = @get_dsd(mem4d_dsd, .{
+  .base_address = &A, .extent = .{5, 5}, .stride = .{1, -2}
+});
+
+// ---- example 243: DSDs.rst.txt#block14 ----
+var A: [4, 5]i16;
+// 'access_of_A' is exactly equivalent to:
+// .{.base_address = &A, .offset = 2,
+//   .stride = .{1,-3,-3,-23}, .extent = .{5,5,5,5}}
+const access_of_A = |i, j, k, l|{5, 5, 5, 5} -> A[i + j, k + l + 2];
+
+// A 'mem4d_dsd' created through the 'tensor_access' property.
+const dsd1 = @get_dsd(mem4d_dsd, .{.tensor_access = access_of_A});
+
+// A 'mem4d_dsd' created through explicitly specifying properties
+// individually.
+const dsd2 = @get_dsd(mem4d_dsd, .{.base_address = access_of_A.base_address,
+                                   .offset = access_of_A.offset,
+                                   .stride = access_of_A.stride,
+                                   .extent = access_of_A.extent});
+
+// ---- example 244: DSDs.rst.txt#block15 ----
+const src_array = [8]f16{ 0, 1, 2, 3, 4, 5, 6, 7 };
+// src_dsd will access src_array at indices, 0, 2, 4, and 6.
+const src_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{4} -> src_array[2*i]
+});
+
+const dst_array = @zeros([1]f16);
+// Because dst_dsd has zero stride (`i` is never mentioned to the right of
+// the arrow in the tensor access expression), the @fmovh below will first
+// move 0, then 2, then 4, then 6 into dst_array[0]. Thus afterwards,
+// dst_array[0] will have a value of 6.
+const dst_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{4} -> dst_array[0]
+});
+@fmovh(dst_array, src_dsd);
+@assert(dst_array[0] == 6);
+
+// An @fmovh operation with a pointer to scalar as its destination behaves
+// similarly, so the value of dst_scalar after the following @fmovh will
+// also be 6.
+const dst_scalar: f16 = 0;
+@fmovh(&dst_scalar, src_dsd);
+@assert(dst_scalar == 6);
+
+// ---- example 245: DSDs.rst.txt#block16 ----
+const inDsd = @get_dsd(fabin_dsd, .{ .extent = 5, .fabric_color = trigger });
+
+// ---- example 246: DSDs.rst.txt#block17 ----
+const outDsd = @get_dsd(fabout_dsd, .{ .extent = 1024, .fabric_color = tx });
+
+// ---- example 247: DSDs.rst.txt#block18 ----
+const dsd = @get_dsd(fabout_dsd, .{
+  .extent = 1,
+  .control = true,
+  .fabric_color = out,
+});
+
+// ---- example 248: DSDs.rst.txt#block19 ----
+const outDSD = @get_dsd(fabout_dsd, .{
+  .extent = 1,
+  .fabric_color = out,
+  .wavelet_index_offset = true,
+});
+
+task my_task() void {
+  // The outgoing wavelets will have 'my_index' stored in
+  // their high 16-bits.
+  @add16(outDSD, memDSD, 42, .{.index = my_index});
+
+  // The behavior of this builtin is undefined.
+  @add16(outDSD, memDSD, 42);
+}
+
+// ---- example 249: DSDs.rst.txt#block20 ----
+var fifo_buffer = @zeros([32]i16);
+const fifo = @allocate_fifo(fifo_buffer);
+
+// ---- example 250: DSDs.rst.txt#block21 ----
+@mov16(fifo, ...); // Write to the FIFO
+@mov16(..., fifo); // Read from the FIFO
+
+// ---- example 251: DSDs.rst.txt#block22 ----
+task on_push() void { ... }
+task on_pop() void { ... }
+
+var fifo_buffer = @zeros([32]i16);
+const fifo = @allocate_fifo(
+  fifo_buffer,
+  .{ .activate_pop = on_pop, .activate_push = on_push }
+);
+
+// ---- example 252: DSDs.rst.txt#block23 ----
+@set_fifo_read_length(fifo, length);
+@set_fifo_write_length(fifo, length);
+
+// ---- example 253: DSDs.rst.txt#block24 ----
+var fifo_buffer = @zeros([32]i16);
+// FIFOs are always initialized with read/write length zero.
+const fifo = @allocate_fifo(fifo_buffer);
+const fifo_length = 42;
+
+// Sets the FIFO write length before a write operation.
+@set_fifo_write_length(fifo, fifo_length);
+@mov16(fifo, ...);
+
+// Sets the FIFO read length before a read operation.
+@set_fifo_read_length(fifo, fifo_length);
+@move(..., fifo);
+
+// ---- example 254: DSDs.rst.txt#block25 ----
+@set_dsd_base_addr(input_dsd, base_addr);
+
+// ---- example 255: DSDs.rst.txt#block26 ----
+var A = @zeros([10]i16);
+// Create a new DSD that is a clone of 'input_dsd' but has
+// 'A' as its base-address.
+var dsd1 = @set_dsd_base_addr(input_dsd, A);
+// Use a pointer expression as the new base-address parameter.
+var dsd2 = @set_dsd_base_addr(input_dsd, &A);
+
+// ---- example 256: DSDs.rst.txt#block27 ----
+@increment_dsd_offset(input_dsd, offset, elem_type);
+
+// ---- example 257: DSDs.rst.txt#block28 ----
+const A = @zeros([10, 10]f32);
+
+// dsdA is defined as a 2x2 square that is at a diagonal
+// offset within A.
+const dsdA = @get_dsd(mem4d_dsd, .{
+  .tensor_access = |i, j|{2, 2} -> A[i + 1, j + 1]});
+
+// Create a new DSD that is a clone of the 'dsdA' but its
+// base address is moved backwards by 10 f32 elements. In
+// practice, new_dsd will have moved the 2x2 square upwards
+// by one row.
+var new_dsd = @increment_dsd_offset(dsdA, -10, f32);
+
+// ---- example 258: DSDs.rst.txt#block29 ----
+@set_dsd_length(input_dsd, length);
+
+// ---- example 259: DSDs.rst.txt#block30 ----
+@set_dsd_stride(input_dsd, stride);
+
+// ---- example 260: DSDs.rst.txt#block31 ----
+// The @mov16 operation will be asynchronous.
+@mov16(destination_dsd, source_dsd, .{.async = true});
+
+// The @mov16 will also be asynchronous even though ``async`` is not
+// specified by the operation itself.
+const source_dsr = @get_dsr(dsr_src0, 0);
+@load_to_dsr(source_dsr, my_fabin_dsd, .{.async = true});
+
+// Specifying async here is not strictly necessary,
+// but recommended to be explicit about the behavior of the operation.
+@mov16(destination_dsd, source_dsr, .{.async = true});
+
+// ---- example 261: DSDs.rst.txt#block32 ----
+@mov16(destination_dsd, source_dsd, .{.async = true, .activate = mytask});
+@mov16(destination_dsd, source_dsd, .{.async = true, .unblock = mytask});
+
+// ---- example 262: DSDs.rst.txt#block33 ----
+// The @mov16 will also be asynchronous, and my_task_id will
+// be activated upon completion.
+const source_dsr = @get_dsr(dsr_src0, 0);
+@load_to_dsr(source_dsr, my_fabin_dsd,
+             .{.async = true, .activate = my_task_id});
+
+// Specifying async and activate here is not strictly necessary,
+// but recommended to be explicit about the behavior of the operation.
+@mov16(destination_dsd, source_dsr,
+       .{.async = true, .activate = my_task_id});
+
+// ---- example 263: DSDs.rst.txt#block34 ----
+// The asynchronous DSD operation will terminate.
+@mov16(destination_dsd, source_dsd,
+       .{.async = true, .on_control = .{.terminate = true}});
+
+// The asynchronous DSD operation will terminate and task 'mytask' will be
+// activated
+@mov16(destination_dsd, source_dsd,
+       .{.async = true, .on_control = .{.activate = mytask}});
+
+// The asynchronous DSD operation will terminate and task 'mytask' will be
+// unblocked
+@mov16(destination_dsd, source_dsd,
+       .{.async = true, .on_control = .{.unblock = mytask}});
+
+// ---- example 264: DSDs.rst.txt#block35 ----
+const my_fabin_dsd = @get_dsd(fabin_dsd,
+                              .{...,
+                                .input_queue = @get_input_queue(0), ...});
+
+// ---- example 265: DSDs.rst.txt#block36 ----
+const my_fabout_dsd = @get_dsd(fabout_dsd,
+                               .{...,
+                                 .output_queue = @get_output_queue(0), ...});
+
+// ---- example 266: DSDs.rst.txt#block37 ----
+task t() void {
+  @mov16(fabric_out_dsd, memory_dsd1, .{ .async = true });
+  @mov16(fabric_out_dsd, memory_dsd2, .{ .async = true }); // Bad: same
+                                                           // output queue
+}
+
+// ---- example 267: DSDs.rst.txt#block38 ----
+const fabric_out_dsd = @get_dsd(fabout_dsd,
+                                .{.extent = 10,
+                                  .output_queue = @get_output_queue(0)});
+const fabric_in_dsd =  @get_dsd(fabin_dsd,
+                                .{.extent = 10,
+                                  .input_queue = @get_input_queue(0)});
+
+const mem1_dsd = @get_dsd(mem1d_dsd, ...);
+const mem2_dsd = @get_dsd(mem1d_dsd, ...);
+
+task t() void {
+  @mov16(fabric_out_dsd, mem1_dsd, .{ .async = true }); // Microthread ID 0
+  @mov16(mem2_dsd, fabric_in_dsd, .{ .async = true });  // Bad: same
+                                                        // Microthread ID!
+}
+
+// ---- example 268: DSDs.rst.txt#block39 ----
+@mov16(destination_dsd, source_dsd,
+       .{ .async = true, .priority = .{ .high = true } });
+
+// ---- example 269: DSDs.rst.txt#block40 ----
+const source_dsd = @get_dsd(fabin_dsd, .{
+   .extent = 10, .input_queue = in_queue,
+   .priority = .{ .high = true }
+});
+@mov16(destination_dsd, source_dsd, .{ .async = true });
+
+// ---- example 270: DSDs.rst.txt#block41 ----
+var fifo_buffer = @zeros([32]i16);
+const fifo = @allocate_fifo(fifo_buffer, .{ .priority = .{ .low = true } });
+
+// ---- example 271: DSDs.rst.txt#block42 ----
+const array = @zeros([size]u16);
+const memDSD = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{10} -> array[i],
+  .wavelet_index_offset = true
+});
+
+const outDSD = @get_dsd(fabout_dsd, .{
+  .extent = 1,
+  .fabric_color = out,
+  .wavelet_index_offset = true,
+});
+
+task my_task() void {
+  // The addition will start at an offset specified
+  // by 'my_index'.
+  @add16(memDSD, memDSD, 42, .{.index = my_index});
+
+  // The outgoing wavelets will have 'my_index' stored in
+  // their high 16-bits.
+  @add16(outDSD, memDSD, 42, .{.index = my_index});
+}
+
+// ---- example 272: DSDs.rst.txt#block43 ----
+const out_dsd = @get_dsd(fabout_dsd, .{
+  .extent = 10,
+  .fabric_color = out_color,
+  .simd_mode = .{ .simd_32 = true },
+});
+
+// ---- example 273: DSDs.rst.txt#block44 ----
+const my_fifo = @allocate_fifo(
+  some_buffer,
+  if (@is_arch("wse2"))
+    .{ .simd_mode = .{ .simd_64 = true } }
+  else
+    .{}
+);
+
+// ---- example 274: DSDs.rst.txt#block45 ----
+const out_dsd = @get_dsd(fabout_dsd, .{
+  .extent = 10,
+  .fabric_color = out_color,
+  .zero = .{ .first_source = true },
+});
+
+const in_first_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{10} -> first_source[i]
+});
+
+const in_second_dsd = @get_dsd(mem1d_dsd, .{
+  .tensor_access = |i|{10} -> second_source[i]
+});
+
+// Multiply vectors and send to fabric.  Reset `first_source` when complete.
+@fmulh(out_dsd, in_first_dsd, out_first_dsd);
+
+// ---- example 275: DSDs.rst.txt#block46 ----
+const out_dsd = @get_dsd(fabout_dsd, .{
+  .extent = 10,
+  .advance_switch = true,
+  .fabric_color = out_color,
+});
+
+// ---- example 276: DSDs.rst.txt#block47 ----
+var in_dsd = @get_dsd(fabin_dsd, .{ .fabric_color = recv_channel,
+                                    .extent = 100,
+                                    .input_queue = @get_input_queue(0),
+                                    .control_transform = true });
+const out_dsd = @get_dsd(fabout_dsd, .{ .extent = 100,
+                                        .fabric_color = send_channel,
+                                        .output_queue = @get_output_queue(1),
+                                        .control_transform = true });
+
+var buf = @zeros([5]u32);
+const fifo = @allocate_fifo(buf);
+
+task buffer() void {
+  @mov32(fifo, in_dsd, .{ .async = true });
+  @mov32(out_dsd, fifo, .{ .async = true });
+}
+
+// ---- example 277: DSRs.rst.txt#block1 ----
+@get_dsr(dsr_type, dsr_id);
+@get_dsr(fifo_dsr_type, non_fifo_dsr);
+
+// ---- example 278: DSRs.rst.txt#block2 ----
+const dsr1 = @get_dsr(dsr_dest, 0);
+const dsr2 = @get_dsr(dsr_src0, 1);
+const dsr3 = @get_dsr(dsr_src1, 6);
+const dsr4 = @get_dsr(dsr_fifo_dest, 4);
+const dsr5 = @get_dsr(dsr_fifo_src1, dsr3);
+
+// ---- example 279: DSRs.rst.txt#block3 ----
+@get_xdsr(xdsr_id);
+
+// ---- example 280: DSRs.rst.txt#block4 ----
+const my_xdsr = @get_xdsr(4);
+
+// ---- example 281: DSRs.rst.txt#block5 ----
+@load_to_dsr(dsr_value, dsd_value);
+@load_to_dsr(dsr_value, dsd_value, config_struct);
+
+// ---- example 282: DSRs.rst.txt#block6 ----
+const dsr1 = @get_dsr(dsr_dest, 0);
+const dsr2 = @get_dsr(dsr_src0, 1);
+
+fn foo(mem_dsd: mem1d_dsd, fab_dsd: fabin_dsd) void {
+  // Loads a memory DSD to a DSR.
+  @load_to_dsr(dsr1, mem_dsd);
+
+  // Loads a fabric DSD to a DSR while specifying that the
+  // input DSD is asynchronous with activation and on_control settings.
+  @load_to_dsr(dsr2, fab_dsd, .{.async = true,
+                                .activate = callback,
+                                .on_control = .{.terminate = true}});
+}
+
+const A = @zeros([10]f16);
+const mem_dsd = @get_dsd(mem1d_dsd, .{.tensor_access = |i|{10} -> A[i]});
+const fab_dsd = @get_dsd(fabin_dsd, .{.extent = 10,
+                                      .fabric_color = @get_color(1),
+                                      .input_queue = @get_input_queue(1)});
+
+comptime {
+  // The DSD will be loaded to the DSR at comptime, i.e., before the
+  // program begins its execution.
+  @load_to_dsr(dsr1, mem_dsd);
+
+  // A fabric DSD with asynchronous properties will be loaded at comptime.
+  @load_to_dsr(dsr2, fab_dsd, .{.async = true,
+                                .activate = callback,
+                                .on_control = .{.terminate = true}});
+
+  // fab_dsd uses color 1 with input queue 1. When using explicit DSRs,
+  // we must explicitly initialize the queue.
+  @initialize_queue(@get_input_queue(1), .{ .color = @get_color(1) });
+}
+
+// ---- example 283: DSRs.rst.txt#block7 ----
+const CHUNK_LENGTH = 4;
+const N_CHUNKS = 3;
+
+var chunks_in =
+  [CHUNK_LENGTH * N_CHUNKS]i16 {
+    0, 1, 2, 3,
+    4, 5, 6, 7,
+    8, 9, 10, 11
+  };
+
+var chunks_out = @zeros(
+  [CHUNK_LENGTH * N_CHUNKS]i16
+);
+
+const chunks_in_dsd = @get_dsd(
+  mem1d_dsd,
+  .{ .tensor_access = |i|{CHUNK_LENGTH} -> chunks_in[i] }
+);
+
+const chunks_out_dsd = @get_dsd(
+  mem1d_dsd,
+  .{ .tensor_access = |i|{CHUNK_LENGTH} -> chunks_out[i] }
+);
+
+comptime {
+  @load_to_dsr(chunks_out_dsr, chunks_out_dsd, .{ .save_address = true });
+  @load_to_dsr(chunks_in_dsr, chunks_in_dsd, .{ .save_address = true });
+}
+
+task main() void {
+  //
+  // Each call to @mov16 will copy a chunk of size CHUNK_LENGTH, as
+  // specified in the .tensor_access expression. The base address for both
+  // the source and target operations will be incremented by CHUNK_LENGTH
+  // each time.
+  //
+  // Thus the following loop is semantically equivalent to:
+  //
+  //     for (@range(i16, N_CHUNKS)) |i| {
+  //       @mov16(chunks_out_dsr, chunks_in_dsr);
+  //       @set_dsr_base_addr(chunks_out_dsr,
+  //                          &chunks_out[CHUNK_LENGTH * (i+1)]);
+  //       @set_dsr_base_addr(chunks_in_dsr,
+  //                        &chunks_in[CHUNK_LENGTH * (i+1)]);
+  //     }
+  //
+  for (@range(i16, N_CHUNKS)) |i| {
+    @mov16(chunks_out_dsr, chunks_in_dsr);
+  }
+}
+
+// ---- example 284: DSRs.rst.txt#block8 ----
+const math_lib = @import_module("<math>");
+const memDSD = @get_dsd(mem1d_dsd, .{.tensor_access = |i|{size} -> A[i, i]);
+const faboutDSD = @get_dsd(fabout_dsd,
+                           .{.extent = size, .fabric_color = blue});
+param inDSR: dsr_src1;
+param outDSR: dsr_dest;
+
+task foo() void {
+  // Compute the square-root of each element of `memDSD` and
+  // send it out to `faboutDSD`.
+  @load_to_dsr(inDSR, memDSD, .{.single_step = true});
+  @load_to_dsr(outDSR, faboutDSD, .{.single_step = true});
+  @map(math_lib.sqrt_f16, inDSR, outDSR);
+}
+
+// ---- example 285: DSRs.rst.txt#block9 ----
+@allocate_fifo(fifo_buffer, config_struct);
+
+// ---- example 286: DSRs.rst.txt#block10 ----
+var buf = @zeros([240]u16);
+const my_fifo = @allocate_fifo(buf, .{
+   .dest = @get_dsr(dsr_dest, 4),
+   .src = @get_dsr(dsr_src1, 4),
+   .xdsr = @get_xdsr(1)});
+
+// ---- example 287: Libraries.rst.txt#block1 ----
+/// main.csl
+
+const math = @import_module("<math>");
+
+fn distance(x0 : f16, y0 : f16, x1 : f16, x1 : f16) f16 {
+  return math.sqrt((x0-x1)*(x0-x1) + (x0-x1)*(x0-x1));
+}
+
+// ---- example 288: Libraries.rst.txt#block2 ----
+// Returns struct {real: T, imag: T} where T can be f16 or f32
+fn complex(comptime T: type) type
+const complex_32 = complex(f16); // struct {real: f16, imag: f16}
+const complex_64 = complex(f32); // struct {real: f32, imag: f32}
+
+// Can operate on f16 or f32
+fn get_complex(r: anytype, i: @type_of(r)) complex(@type_of(r))
+fn get_complex_32(r : f16, i : f16) complex_32
+fn get_complex_64(r : f32, i : f32) complex_64
+
+// ---- example 289: Libraries.rst.txt#block3 ----
+// x, y can be complex_32 or complex_64
+fn add_complex(x: anytype, y: @type_of(x)) @type_of(x)
+fn subtract_complex(x: anytype, y: @type_of(x)) @type_of(x)
+fn multiply_complex(x: anytype, y: @type_of(x)) @type_of(x)
+
+// ---- example 290: Libraries.rst.txt#block4 ----
+// Max commands that can be encoded in a control wavelet
+const MAX_CMDS = 8;
+
+// Struct for representing switching opcodes
+const opcode = enum(u32) {
+  NOP = 0,
+  SWITCH_ADV = 1,
+  SWITCH_RST = 2,
+  TEARDOWN = 3
+};
+
+// Encode payload that activates a control task with no argument
+fn encode_control_task_payload(entrypoint: control_task_id) u32;
+
+// Encode payload with one switch command, plus control task entrypoint.
+fn encode_single_payload(cmd: opcode, ce_ignore: bool,
+                         comptime entrypoint: control_task_id, data: u16) u32;
+
+// Encode general control wavelet payload
+fn encode_payload(comptime N: u16, comptime cmds: [N]opcode,
+                  comptime ce_ignore: [N]bool,
+                  ce_ignore_remaining: bool,
+                  comptime entrypoint: anytype) u32;
+
+// ---- example 291: Libraries.rst.txt#block5 ----
+const ctrl = @import_module("<control>");
+
+const comm = @get_color(0);
+const comm_out_queue = @get_output_queue(2);
+const ctrl_entrypt_id = @get_control_task_id(40);
+
+task main_task() void {
+  const comm_out_dsd = @get_dsd(fabout_dsd, .{
+                         .extent = 1,
+                         .fabric_color = comm,
+                         .control = true,
+                         .output_queue = comm_out_queue,
+                       });
+  @mov32(comm_out_dsd, ctrl.encode_control_task_payload(ctrl_entrypt_id));
+}
+
+// ---- example 292: Libraries.rst.txt#block6 ----
+const my_ctrl_id = @get_control_task_id(40);
+var my_global: u32 = 0;
+
+task my_ctrl_task() void {
+  my_global += 1;
+}
+
+comptime {
+  @bind_control_task(my_ctrl_task, my_ctrl_id);
+}
+
+// ---- example 293: Libraries.rst.txt#block7 ----
+// Record values of the specified type
+fn trace_bool(x : bool) void
+fn trace_u8(x : u8) void
+fn trace_i8(x : i8) void
+fn trace_u16(x : u16) void
+fn trace_i16(x : i16) void
+fn trace_f16(x : @fp16()) void
+fn trace_u32(x : u32) void
+fn trace_i32(x : i32) void
+fn trace_f32(x : f32) void
+
+// Record a compile-time string
+fn trace_string(comptime str : comptime_string) void
+
+// Generic version
+fn trace(x : anytype) void
+
+// Record timestamp using the <time> library
+fn trace_timestamp() void
+
+// These functions are for internal use, recording raw words
+fn tagged_put_u8(tag : u8, x : u8) void
+fn put_u16(x : u16) void
+fn put_u32(x : u32) void
+
+// ---- example 294: Libraries.rst.txt#block8 ----
+// pe_program.csl
+// When importing an instance of the <debug> module, two things must be
+// specified:
+//
+//   * (key: comptime_string) user-specified key that can be used to
+//       retrieve the contents of the trace buffer after execution
+//   * (buffer_size: comptime_int) size of buffer for recording traces
+const trace = @import_module(
+  "<debug>",
+  .{ .key = "debug_example",
+     .buffer_size = 100,
+   }
+);
+
+var global : i16 = 0;
+
+task main_task() void {
+  // Record timestamp for beginning of task
+  trace.trace_timestamp();
+
+  // Record a compile-time string
+  trace.trace_string("Hello, world");
+
+  // Update global variable and record
+  global = 5;
+  trace.trace_i16(global);
+
+  // Record timestamp for end of task
+  trace.trace_timestamp();
+}
+
+// ---- example 295: Libraries.rst.txt#block9 ----
+fn rotate_clockwise(d : direction) direction
+fn rotate_counterclockwise(d : direction) direction
+fn flip_vertical(d : direction) direction
+fn flip_horizontal(d : direction) direction
+fn flip(d : direction) direction
+
+// ---- example 296: Libraries.rst.txt#block10 ----
+// Data movement.
+//
+//       T  Resulting Operation
+// -------  -------------------
+// @fp16()  @fmovh(dst, src, config)
+//     f32  @fmovs(dst, src, config)
+//     i16  @mov16(dst, src, config)
+//     u16  @mov16(dst, src, config)
+//     i32  @mov32(dst, src, config)
+//     u32  @mov32(dst, src, config)
+inline fn mov(T: type, dst: anytype, src: anytype,
+              comptime config: anytype) bool;
+
+// Conversion between data types.
+//
+//    Tdst     Tsrc  Resulting Operation
+// -------  -------  -------------------
+// @fp16()      f32  @fs2h(dst, src, config)
+// @fp16()      i16  @xp162fh(dst, src, config)
+// @fp16()  @fp16()  @fmovh(dst, src, config)
+//     f32  @fp16()  @fh2s(dst, src, config)
+//     f32     i16   @xp162fs(dst, src, config)
+//     f32     f32   @fmovs(dst, src, config)
+//     i16  @fp16()  @fh2xp16(dst, src, config)
+//     i16     f32   @fs2xp16(dst, src, config)
+//     i16     i16   @mov16(dst, src, config)
+inline fn convert(Tdst: type, Tsrc: type,
+                  dst: anytype, src: anytype, comptime config: anytype) bool;
+
+// Addition.
+//
+//    Tdst     Tsrc  Resulting Operation
+// -------  -------  -------------------
+// @fp16()  @fp16()  @faddh(dst, src0, src1, config)
+//     f32  @fp16()  @faddhs(dst, src0, src1, config)
+//     f32      f32  @fadds(dst, src0, src1, config)
+//     i16      i16  @add16(dst, src0, src1, config)
+//     u16      u16  @add16(dst, src0, src1, config)
+inline fn add(Tdst: type, Tsrc: type,
+              dst: anytype, src0: anytype, src1: anytype,
+              comptime config: anytype) bool;
+
+// Subtraction.
+//
+//       T  Resulting Operation
+// -------  -------------------
+// @fp16()  @fsubh(dst, src0, src1, config)
+//     f32  @fsubs(dst, src0, src1, config)
+//     i16  @sub16(dst, src0, src1, config)
+inline fn sub(T: type, dst: anytype, src0: anytype, src1: anytype,
+              comptime config: anytype) bool;
+
+// Multiplication.
+//
+//       T  Resulting Operation
+// -------  -------------------
+// @fp16()  @fmulh(dst, src0, src1, config)
+//     f32  @fmuls(dst, src0, src1, config)
+inline fn mul(T: type, dst: anytype, src0: anytype, src1: anytype,
+              comptime config: anytype) bool;
+
+// Fused multiply and accumulate.
+//
+//    Tdst     Tsrc  Resulting Operation
+// -------  -------  -------------------
+// @fp16()  @fp16()  @fmach(dst, src0, src1, x, config)
+//     f32  @fp16()  @fmachs(dst, src0, src1, x, config)
+//     f32      f32  @fmacs(dst, src0, src1, x, config)
+inline fn fmac(Tdst: type, Tsrc: type, dst: anytype,
+               src0: anytype, src1: anytype, x: anytype,
+               comptime config: anytype) bool;
+
+// Arithmetic negation.
+//
+//       T  Resulting Operation
+// -------  -------------------
+// @fp16()  @fnegh(dst, src, config)
+//     f32  @fnegs(dst, src, config)
+inline fn neg(T: type, dst: anytype, src: anytype,
+              comptime config: anytype) bool;
+
+// Absolute value.
+//
+// See also 'math.abs', which is more appropriate for scalar data.
+//
+//       T  Resulting Operation
+// -------  -------------------
+// @fp16()  @fabsh(dst, src, config)
+//     f32  @fabss(dst, src, config)
+inline fn abs(T: type, dst: anytype, src: anytype,
+              comptime config: anytype) bool;
+
+// Floating point normalization.
+//
+//       T  Resulting Operation
+// -------  -------------------
+// @fp16()  @fnormh(dst, src, config)
+//     f32  @fnorms(dst, src, config)
+inline fn norm(T: type, dst: anytype, src: anytype,
+               comptime config: anytype) bool;
+
+// Floating-point exponent scaling.
+//
+//       T  Resulting Operation
+// -------  -------------------
+// @fp16()  @fscaleh(dst, src0, src1, config)
+//     f32  @scales(dst, src0, src1, config)
+inline fn scale(T: type, dst: anytype, src0: anytype, src1: anytype,
+                comptime config: anytype) bool;
+
+// Elementwise maximum.
+//
+// See also 'math.max', which is more appropriate for scalar data.
+//
+//       T  Resulting Operation
+// -------  -------------------
+// @fp16()  @fmaxh(dst, src0, src1, config)
+//     f32  @fmaxs(dst, src0, src1, config)
+inline fn max(T: type, dst: anytype, src0: anytype, src1: anytype,
+              comptime config: anytype) bool;
+
+// ---- example 297: Libraries.rst.txt#block11 ----
+// Filename: reader.csl
+param buf;
+param taskId: local_task_id;
+param inputColor: color;
+param inputQueue: input_queue;
+
+const dsd_ops = @import_module("<dsd_ops>");
+
+comptime {
+  @comptime_print(bufElemCount);
+  @comptime_print(bufElemType);
+}
+const bufType = @type_of(buf.*);
+const bufElemCount = @element_count(bufType);
+const bufElemType = @element_type(bufType);
+const bufDSD = @get_dsd(mem1d_dsd, .{ .base_address = buf,
+                                      .extent = bufElemCount });
+
+const inputDSD = @get_dsd(fabin_dsd, .{ .extent = bufElemCount,
+                                        .fabric_color = inputColor,
+                                        .input_queue = inputQueue });
+
+task t() void {
+  dsd_ops.mov(bufElemType, bufDSD, inputDSD, .{});
+}
+
+fn bind_and_activate() void {
+  @bind_local_task(t, taskId);
+  @activate(taskId);
+}
+
+// ---- example 298: Libraries.rst.txt#block12 ----
+// Filename: main.csl
+var bufOfInt16 = @zeros([16]i16);
+var bufOfFloat32 = @zeros([32]f32);
+
+const readerInt16 = @import_module(
+  "reader.csl",
+  .{
+    .buf = &bufOfInt16,
+    .taskId = @get_local_task_id(8),
+    .inputColor = @get_color(2),
+    .inputQueue = @get_input_queue(2)
+  }
+);
+
+const readerFloat32 = @import_module(
+  "reader.csl",
+  .{
+    .buf = &bufOfFloat32,
+    .taskId = @get_local_task_id(9),
+    .inputColor = @get_color(3),
+    .inputQueue = @get_input_queue(3)
+  }
+);
+
+comptime {
+  readerInt16.bind_and_activate();
+  readerFloat32.bind_and_activate();
+}
+
+// ---- example 299: Libraries.rst.txt#block13 ----
+const cache = @import_module(if (stage == 0) "<empty>" else cache_name);
+
+// ---- example 300: Libraries.rst.txt#block14 ----
+const layout_module = @import_module("<layout>");
+
+// Return the 0-indexed x and y coord
+layout_module.get_x_coord() u16;
+layout_module.get_y_coord() u16;
+
+// ---- example 301: Libraries.rst.txt#block15 ----
+// specify buffer size
+const mem = @import_module("<malloc>", .{buffer_num_words = <buffer_size>});
+
+// mem provides the following API:
+
+// returns pointer to num_values of type T
+fn malloc(comptime T: type, num_values: u16) [*]T
+
+// non-generic versions, return pointer to num_values of corresponding type
+fn malloc_i16(num_values:u16) [*]i16
+fn malloc_u16(num_values:u16) [*]u16
+fn malloc_f16(num_values:u16) [*]@fp16()
+fn malloc_i32(num_values:u16) [*]i32
+fn malloc_u32(num_values:u16) [*]u32
+fn malloc_f32(num_values:u16) [*]f32
+
+// returns true if an allocation of num_words elements of type T would
+// succeed
+fn has_enough_space(comptime T: type, num_values: u16) bool
+
+// non-generic versions
+// returns true if an allocation of num_words elements of type
+// i16, u16, @fp16() would succeed:
+fn has_enough_words(num_words:u16) bool
+// returns true if an allocation of num_words elements of type
+// i32, u32, f32 would succeed:
+fn has_enough_double_words(num_double_words:u16) bool
+
+// frees the entire buffer
+fn free() void;
+
+// ---- example 302: Libraries.rst.txt#block16 ----
+const PI : comptime_float
+const E : comptime_float
+
+// ---- example 303: Libraries.rst.txt#block17 ----
+// T can be f16 or f32
+fn POSITIVE_INF(comptime T: type) : T
+fn NEGATIVE_INF(comptime T: type) : T
+fn NaN(comptime T: type) : T
+
+// x can be f16, cb16, bf16, f32, i8, i16, i32, i64,
+// u8, u16, u32, or u64
+fn abs(x: anytype) @type_of(x)
+fn max(x: anytype, y: @type_of(x)) @type_of(x)
+fn min(x: anytype, y: @type_of(x)) @type_of(x)
+fn sign(x: anytype) @type_of(x)
+
+// x can be f16, cb16, bf16, or f32
+fn ceil(x: anytype) @type_of(x)
+fn floor(x: anytype) @type_of(x)
+fn fscale(f: anytype, s: i16) @type_of(f)
+fn isNaN(x: anytype) bool
+fn isInf(x: anytype) bool
+fn isFinite(x: anytype) bool
+fn isSignaling(x: anytype) bool
+fn sig(x: anytype) @type_of(x)
+fn signbit(x: anytype) bool
+fn tanh(x: anytype) @type_of(x)
+
+// x can be @fp16() or f32; function can only be evaluated at runtime
+fn cos(x: anytype) @type_of(x)
+fn exp(x: anytype) @type_of(x)
+fn inv(x: anytype) @type_of(x)
+fn invsqrt(x: anytype) @type_of(x)
+fn log(x: anytype) @type_of(x)
+fn pow(x: anytype, y: @type_of(x)) @type_of(x)
+fn sin(x: anytype) @type_of(x)
+fn sqrt(x: anytype) @type_of(x)
+
+// ---- example 304: Libraries.rst.txt#block18 ----
+const POSITIVE_INF_f16 : @fp16()
+const POSITIVE_INF_f32 : f32
+
+const NEGATIVE_INF_f32 : f32
+const NEGATIVE_INF_f16 : @fp16()
+
+const NaN_f16 : @fp16()
+const NaN_f32 : f32
+
+fn abs_f16(x: @fp16()) @fp16()
+fn abs_f32(x: f32) f32
+
+fn max_f16(x: @fp16(), y: @fp16()) @fp16()
+fn max_f32(x: f32, y: f32) f32
+
+fn min_f16(x: @fp16(), y: @fp16()) @fp16()
+fn min_f32(x: f32, y: f32) f32
+
+fn sign_f16(x: @fp16()) @fp16()
+fn sign_f32(x: f32) f32
+
+fn ceil_f16(x: @fp16()) @fp16()
+fn ceil_f32(x: f32) f32
+
+fn floor_f16(x: @fp16()) @fp16()
+fn floor_f32(x: f32) f32
+
+fn fscale_f16(f: @fp16(), s: i16) @fp16()
+fn fscale_f32(f: f32, s: i16) f32
+
+fn isNaN_f16(x: @fp16()) bool
+fn isNaN_f32(x: f32) bool
+
+fn isInf_f16(x: @fp16()) bool
+fn isInf_f32(x: f32) bool
+
+fn isFinite_f16(x: @fp16()) bool
+fn isFinite_f32(x: f32) bool
+
+fn isSignaling_f16(x: @fp16()) bool
+fn isSignaling_f32(x: f32) bool
+
+fn sig_f16(x: @fp16()) @fp16()
+fn sig_f32(x: f32) f32
+
+fn signbit_f16(x: @fp16()) bool
+fn signbit_f32(x: f32) bool
+
+fn tanh_f16(x: @fp16()) @fp16()
+fn tanh_f32(x: f32) f32
+
+// The following functions can only be evaluated at runtime
+fn cos_f16(x: @fp16()) @fp16()
+fn cos_f32(x: f32) f32
+
+fn exp_f16(x: @fp16()) @fp16()
+fn exp_f32(x: f32) f32
+
+fn inv_f16(x: @fp16()) @fp16()
+fn inv_f32(x: f32) f32
+
+fn invsqrt_f16(x: @fp16()) @fp16()
+fn invsqrt_f32(x: f32) f32
+
+fn log_f16(x: @fp16()) @fp16()
+fn log_f32(x: f32) f32
+
+fn pow_f16(x: @fp16(), y: @fp16()) @fp16()
+fn pow_f32(x: f32, y: f32) f32
+
+fn sin_f16(x: @fp16()) @fp16()
+fn sin_f32(x: f32) f32
+
+fn sqrt_f16(x: @fp16()) @fp16()
+fn sqrt_f32(x: f32) f32
+
+// ---- example 305: Libraries.rst.txt#block19 ----
+const math = @import_module("<math>");
+
+var x: f16;
+
+task t() void {
+  if (!math.isFinite(x)) {
+    x = 0.0;
+  }
+  var one = math.pow(math.sin(x), 2.0) + math.pow(math.cos(x), 2.0);
+  if (math.abs(math.log(one) - 1.0) > 0.001) {
+    x = math.NaN(f16);
+  }
+}
+
+// ---- example 306: Libraries.rst.txt#block20 ----
+task t() void {
+  if (!math.isFinite_f16(x)) {
+    x = 0.0;
+  }
+  var one = math.pow_f16(math.sin_f16(x), 2.0) +
+    math.pow_f16(math.cos_f16(x), 2.0);
+  if (math.abs_f16(math.log_f16(one) - 1.0) > 0.001) {
+    x = math.NaN_f16;
+  }
+}
+
+// ---- example 307: Libraries.rst.txt#block21 ----
+// sets the global state of the PRNG number `prng_id` to `seed`
+fn set_global_prng_seed(seed: u32) void
+
+// generate a random 16-bit number in the range [lower, upper)
+fn random_f16(lower: @fp16(), upper: @fp16()) @fp16()
+
+// generate a random 32-bit number in the ragne [lower, upper)
+fn random_f32(lower: f32, upper: f32) f32
+
+// generate a uniform random number in the range [0, 2^pow)
+fn random_pow_u32(pow : u16) u32
+
+// generate a normally distributed number using the Box-Muller transform
+fn random_normal_f32() f32
+
+// ---- example 308: Libraries.rst.txt#block22 ----
+// Prints a comptime string `s` to the simulator logs.
+//
+// Note that if the string contains a zero (NUL) byte, the output will be
+// truncated at the NUL.
+fn print_string(comptime s: comptime_string) void;
+
+// Prints an unsigned 16-bit integer `x` in binary. The output will be 16
+// characters wide, with zero-padding inserted on the left if needed.
+fn print_u16_binary(x: u16) void;
+
+// Prints an unsigned 16-bit integer `x` in decimal.
+fn print_u16_decimal(x: u16) void;
+
+// Prints an unsigned 16-bit integer `x` in hex. The output will be 4
+// characters wide, with zero-padding inserted on the left if needed.
+fn print_u16_hex(x: u16) void;
+
+// Prints a 16-bit floating-point value `x` in decimal.
+fn print_f16(x: @fp16()) void;
+
+// Prints an unsigned 32-bit integer `x` in binary. The output will be 32
+// characters wide, with zero-padding inserted on the left if needed.
+fn print_u32_binary(x: u32) void;
+
+// Prints an unsigned 32-bit integer `x` in decimal.
+fn print_u32_decimal(x: u32) void;
+
+// Prints an unsigned 32-bit integer `x` in hex. The output will be 8
+// characters wide, with zero-padding inserted on the left if needed.
+fn print_u32_hex(x: u32) void;
+
+// Prints a 32-bit floating-point value `x` in decimal.
+fn print_f32(x: f32) void;
+
+// ---- example 309: Libraries.rst.txt#block23 ----
+// Assume the print buffer is empty to start with.
+
+// "42" will _not_ immediately be displayed in the simulator logs by the
+// following statement.
+simprint.print_u16_decimal(42);
+
+// The following statement will force the buffer to flush, so the "42"
+// will be visible in the logs.
+simprint.print_string("\n");
+
+// ---- example 310: Libraries.rst.txt#block24 ----
+// Prints a formatted string to the simulator logs. The format string is
+// a compile-time string, and the arguments are the values to be inserted
+// into the format string. A newline is automatically printed after the
+// formatted string.
+fn fmt(comptime fstr: comptime_string, args: anytype) void;
+
+// As above, but does not print a newline after the formatted string.
+// Note that output is not flushed to the simulator logs until a newline
+// is encountered or an internal buffer fills up, so it is recommended to
+// follow up with something that will print a newline.
+fn fmt_no_nl(comptime fstr: comptime_string, args: anytype) void;
+
+// Like 'fmt', but prepends the coordinates of the current PE to the
+// output line, in the format "PE(X,Y): ".
+fmt fmt_with_coords(comptime fstr: comptime_string, args: anytype) void;
+
+// ---- example 311: Libraries.rst.txt#block25 ----
+simprint.fmt(
+  "{d} {X} {b} {f}",
+  .{ @as(u16,42), @as(u16,42), @as(u16,42), @as(f16,42.0) }
+);
+
+// The above will print:
+// 42 002A 0000000000101010 42.0
+
+simprint.fmt_no_nl(
+  "{d} {X}",
+  .{ @as(u16,42), @as(u16,42) }
+);
+simprint.print_string(" ");
+simprint.fmt_no_nl(
+  "{b} {f}",
+  .{ @as(u16,42), @as(f16,42.0) }
+);
+simprint.print_string("\n");
+
+// The above will also print:
+// 42 002A 0000000000101010 42.0
+
+// ---- example 312: Libraries.rst.txt#block26 ----
+const simprint = @import_module("<simprint>", .{ .enable = false });
+
+// ---- example 313: Libraries.rst.txt#block27 ----
+// The base addresses of memory-mapped registers
+const addresses: enum(reg_type)
+
+// The type of a word-sized memory-mapped register
+const reg_type: type
+
+// The type of a memory-mapped register occupying two words
+const double_reg_type: type
+
+// The name of the target architecture, such as "wse2"
+const target_name: comptime_string
+
+// The size of a word in bytes
+const word_size: comptime_int
+
+// The minimum alignment for FIFO buffers in bytes
+const FIFO_MIN_ALIGNMENT: comptime_int
+
+// ---- example 314: Libraries.rst.txt#block28 ----
+const fabric_coord: enum(reg_type) {
+  X,
+  Y
+};
+fn get_fabric_coord(dimension: fabric_coord) u16
+
+// ---- example 315: Libraries.rst.txt#block29 ----
+const fabric_io = enum(u16) {
+  TX_WEST,
+  TX_EAST,
+  TX_SOUTH,
+  TX_NORTH,
+  TX_RAMP,
+
+  RX_WEST,
+  RX_EAST,
+  RX_SOUTH,
+  RX_NORTH,
+  RX_RAMP
+};
+
+// ---- example 316: Libraries.rst.txt#block30 ----
+// Returns the word address of a color configuration that corresponds to
+// color `c`.
+fn get_color_config_addr(c: color) reg_type
+
+// Enables `dir` direction for a color `c` or a word address `c`
+// of a color configuration register.
+fn set_io_direction(c: anytype, dir: fabric_io) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, toggle the I/O direction `dir`.
+fn toggle_io_direction(c: anytype, dir: fabric_io) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, clear the setting for `dir`.
+fn clear_io_direction(c: anytype, dir: fabric_io) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, clear all I/O routes and reset them according to `new_routes`.
+// The input routes are specified as the `rx` field of `new_routes` which
+// must be an array of `direction` values or a single `direction` value.
+// Similarly, the output routes are specified as the `tx` field of
+// `new_routes` which must be an array of `direction` values or a single
+// `direction` value. In `WSE3`, if `rx` is an array, it must have a
+// single element (i.e., it must hold a value of type [1]direction).
+fn reset_routes(c: anytype, comptime new_routes: comptime_struct) void
+
+// ---- example 317: Libraries.rst.txt#block31 ----
+param red: color;
+var blue: color;
+const tile_config = @import_module("<tile_config>");
+const color_config = tile_config.color_config;
+const red_addr = color_config.get_color_config_addr(red);
+
+task teardown() void {
+  // Color `blue` is a `var` and therefore not known until runtime.
+  const addr = color_config.get_color_config_addr(blue);
+
+  // We can manipulate the I/O routing configuration for a
+  // comptime-known color, a runtime color or an address to a
+  // color configuration register.
+  const offramp = color_config.fabric_io.TX_RAMP;
+  const onramp = color_config.fabric_io.RX_RAMP;
+  const rx_north = color_config.fabric_io.RX_NORTH;
+  color_config.set_io_direction(red, offramp);
+  color_config.set_io_direction(blue, onramp);
+  color_config.set_io_direction(addr, rx_north);
+
+  // Reset the routes for color `red` using multiple directions.
+  color_config.reset_routes(red, .{.tx = [3]direction{NORTH, SOUTH, WEST},
+                                   .rx = [2]direction{RAMP, EAST}
+                                  });
+  // Reset the routes for color `red` using single directions.
+  color_config.reset_routes(red, .{.tx = NORTH, .rx = EAST});
+}
+
+// ---- example 318: Libraries.rst.txt#block32 ----
+fn set_mask(mask: reg_type) void
+
+// ---- example 319: Libraries.rst.txt#block33 ----
+const tile_config = @import_module("<tile_config>");
+const ctrl_xform = tile_config.control_transform;
+
+var in_dsd = @get_dsd(fabin_dsd, .{ .fabric_color = recv_channel,
+                                    .extent = 100,
+                                    .input_queue = @get_input_queue(0),
+                                    .control_transform = true });
+const out_dsd = @get_dsd(fabout_dsd, .{ .extent = 100,
+                                        .fabric_color = send_channel,
+                                        .output_queue = @get_output_queue(1),
+                                        .control_transform = true });
+
+var buf = @zeros([5]u32);
+const fifo = @allocate_fifo(buf);
+
+task buffer() void {
+  @mov32(fifo, in_dsd, .{ .async = true });
+  @mov32(out_dsd, fifo, .{ .async = true });
+}
+
+comptime {
+  ctrl_xform.set_mask(2);
+}
+
+// ---- example 320: Libraries.rst.txt#block34 ----
+// Exceptions which can be unmasked with the below functions
+const PERF_CNT_0_OVERFLOW = ...;
+const PERF_CNT_1_OVERFLOW = ...;
+const SW_EXCEPTION = ...;
+const FP_UNDERFLOW = ...;
+const FP_OVERFLOW = ...;
+const FP_INEXACT = ...;
+const FP_INVALID = ...;
+const FP_DIV_BY_0 = ...;
+
+// Unmask one of the exceptions above
+fn set_exception_mask(exception_mask: reg_type) void;
+
+// ---- example 321: Libraries.rst.txt#block35 ----
+const tile_config = @import_module("<tile_config>");
+const exceptions = tile_config.exceptions;
+
+fn fp_div_by_0() f32 {
+  // Set exception mask for FP_DIV_BY_0.
+  // When floating point divide by zero occurs,
+  // processor will stop execution.
+  exceptions.set_exception_mask(exceptions.FP_DIV_BY_0);
+
+  var x : f32 = 42.0;
+  var y : f32 = 0.0;
+
+  // This operation is a divide by zero, so processor should hang
+  return x / y;
+}
+
+// ---- example 322: Libraries.rst.txt#block36 ----
+// FP_DIV_BY_0 is unmasked.
+exceptions.set_exception_mask(exceptions.FP_DIV_BY_0);
+
+// FP_DIV_BY_0 is masked again.
+// FP_OVERFLOW and FP_UNDERFLOW are now unmasked.
+exceptions.set_exception_mask(exceptions.FP_OVERFLOW
+                            & exceptions.FP_UNDERFLOW);
+
+// ---- example 323: Libraries.rst.txt#block37 ----
+// The number of filters provided by the architecture.
+const num_filters: comptime_int
+
+// Set the active limit of a counter filter identified by `filter_id`
+// to `limit`.
+fn set_active_limit(filter_id: u16, limit: reg_type) void
+
+// Set the maximum counter value of a counter filter identified by
+// `filter_id` to `max_counter`.
+fn set_max_counter(filter_id: u16, max_counter: reg_type) void
+
+// Set the counter value of a counter filter identified by `filter_id`
+// to `counter`.
+fn set_counter(filter_id: u16, counter: reg_type) void
+
+const counter_filter_state = enum(reg_type) {
+  PASS,
+  DROP
+};
+
+// ---- example 324: Libraries.rst.txt#block38 ----
+// For the counter filter identified by `filter_id`, set its pass/drop state
+// to `state` and counter value to `counter` half-wavelets.
+fn set_counter_and_state(filter_id: u16, counter: double_reg_type,
+                         state: counter_filter_state) void
+
+// Set the counter value of the counter filter identified by `filter_id`
+// to `counter` half-wavelets.
+fn set_counter_value(filter_id: u16, counter: double_reg_type)
+
+// Get the counter value of the counter filter identified by `filter_id` as
+// a number of half-wavelets.
+fn get_counter_value(filter_id: u16) double_reg_type
+
+// Set the pass/drop state of the counter filter identified by `filter_id`
+// to `state`.
+fn set_state(filter_id: u16, state: counter_filter_state) void
+
+// Get the pass/drop state of the counter filter identified by `filter_id`.
+fn get_state(filter_id: u16) counter_filter_state
+
+// Set the pass count of the counter filter identified by `filter_id` to
+// `count` half-wavelets.
+fn set_pass_count(filter_id: u16, count: double_reg_type) void
+
+// Get the pass count of the counter filter identified by `filter_id` as a
+// number of half-wavelets.
+fn get_pass_count(filter_id: u16) double_reg_type
+
+// Set the drop count of the counter filter identified by `filter_id` to
+// `count` half-wavelets.
+fn set_drop_count(filter_id: u16, count: double_reg_type) void
+
+// Get the drop count of the counter filter identified by `filter_id` as a
+// number of half-wavelets.
+fn get_drop_count(filter_id: u16) double_reg_type
+
+// ---- example 325: Libraries.rst.txt#block39 ----
+const config = @import_module("<tile_config>");
+// Set the counter of filter ID 1 to 0
+config.filters.set_counter(1, 0);
+
+// ---- example 326: Libraries.rst.txt#block40 ----
+// Type representing input queue status.
+const status = struct {
+  // Bit mask representing queue-empty status. The queue with index 'i' is
+  // empty if the 'i'th bit is 1.
+  empty: u8,
+  // Bit mask representing queue-full status. The queue with index 'i' is
+  // if the 'i'th bit is 1.
+  full: u8,
+};
+
+// Reads and decodes the input queue status register, returning an object of
+// type 'status' representing the input queue status.
+fn get() status;
+
+// Returns true if 's' indicates that 'q' is full.
+fn is_full(s: status, q: input_queue) bool;
+
+// Returns true if 's' indicates that 'q' is empty.
+fn is_empty(s: status, q: input_queue) bool;
+
+// Returns true if 's' indicates that all input queues are full.
+fn all_full(s: status) bool;
+
+// Returns true if 's' indicates that all input queues are empty.
+fn all_empty(s: status) bool;
+
+// Returns true if 's' indicates that no input queues are full.
+fn none_full(s: status) bool;
+
+// Returns true if 's' indicates that no input queues are empty.
+fn none_empty(s: status) bool;
+
+// Reads the input queue status register and returns its raw value.
+fn get_raw() reg_type;
+
+// ---- example 327: Libraries.rst.txt#block41 ----
+// Enum for main thread priorities. The meanings of main thread priority
+// levels are relative to microthread priorities, as follows:
+//
+//   MEDIUM_LOW: Between low- and medium-priority microthreads.
+//   MEDIUM: Same priority as medium-priority microthreads.
+//   MEDIUM_HIGH: Between medium- and high-priority microthreads.
+//   HIGH: Same priority as high-priority microthreads.
+const level = enum(u16) {
+  MEDIUM_LOW = ...,
+  MEDIUM = ...,
+  MEDIUM_HIGH = ...,
+  HIGH = ...
+};
+
+// Updates the priority for the main thread to `priority`. Note that updates
+// to main thread priority made at runtime may take a few clock cycles to
+// take effect. This function may be used at comptime or at runtime.
+fn update_main_thread_priority(priority: level) void;
+
+// ---- example 328: Libraries.rst.txt#block42 ----
+const config = @import_module("<tile_config>");
+const mt_priority = config.main_thread_priority;
+
+comptime {
+  mt_priority.update_main_thread_priority(mt_priority.level.MEDIUM);
+}
+
+task main() void {
+  mt_priority.update_main_thread_priority(mt_priority.level.MEDIUM_HIGH);
+}
+
+// ---- example 329: Libraries.rst.txt#block43 ----
+// Type representing output queue status.
+const status = struct {
+  // Bit mask representing queue-empty status. The queue with index 'i' is
+  // empty if the 'i'th bit is 1.
+  empty: u8,
+  // Bit mask representing queue-full status. The queue with index 'i' is
+  // full if the 'i'th bit is 1.
+  full: u8,
+};
+
+// Reads and decodes the output queue status register, returning an object
+// of type 'status' representing the output queue status.
+fn get() status;
+
+// Returns true if 's' indicates that 'q' is full.
+fn is_full(s: status, q: output_queue) bool;
+
+// Returns true if 's' indicates that 'q' is empty.
+fn is_empty(s: status, q: output_queue) bool;
+
+// Returns true if 's' indicates that all output queues are full.
+fn all_full(s: status) bool;
+
+// Returns true if 's' indicates that all output queues are empty.
+fn all_empty(s: status) bool;
+
+// Returns true if 's' indicates that no output queues are full.
+fn none_full(s: status) bool;
+
+// Returns true if 's' indicates that no output queues are empty.
+fn none_empty(s: status) bool;
+
+// Reads the output queue status register and returns its raw value.
+fn get_raw() reg_type;
+
+// ---- example 330: Libraries.rst.txt#block44 ----
+const pop_mode = enum(u16) {
+  NO_POP,
+  ALWAYS_POP,
+  POP_ON_ADVANCE,
+
+  CLEAR_MASK
+};
+
+const switch_status = enum(u16) {
+  CLEAR_CURRENT_POS
+};
+
+const switch_pos = enum(u16) {
+  POS1,
+  POS2,
+  POS3
+};
+
+const switch_select = enum(reg_type) {
+  INPUT,
+  OUTPUT
+};
+
+// ---- example 331: Libraries.rst.txt#block45 ----
+// Returns the word address of a given color `c` and switch setting type
+// `setting_ty`.
+fn get_switch_config_addr(c: color, comptime setting_ty: type) reg_type
+
+// Returns the word address of a color configuration that corresponds to
+// color `c`.
+fn get_color_config_addr(c: color) reg_type
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, clear its current switch position.
+fn clear_current_position(c: anytype) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set the given ring mode to NO_RING_MODE or RING_MODE.
+fn set_ring_mode(c: anytype, comptime mode: ring_mode) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set the given pop mode `mode` after clearing the previous one.
+fn set_pop_mode(c: anytype, mode: pop_mode) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, make all switch positions invalid.
+fn set_invalid_for_all_switch_positions(c: anytype) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set the input or output direction of the specified switch
+// position to `dir`.
+fn set_switch_pos(pos: switch_pos, c: anytype, comptime dir: direction,
+                  switch_kind: switch_select) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set RX direction of the specified switch position to `dir_rx`,
+// and TX direction of the specified switch position to `dir_tx`.
+// NOTE: This function is supported on wse3 and beyond only.
+fn set_rxtx_switch_pos(pos: switch_pos, c: anytype,
+                       comptime dir_rx: direction,
+                       comptime dir_tx: direction) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set RX direction of switch position 1 to `dir`.
+fn set_rx_switch_pos1(c: anytype, comptime dir: direction) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set TX direction of switch position 1 to `dir`.
+fn set_tx_switch_pos1(c: anytype, comptime dir: direction) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set RX direction of switch position 1 to `dir_rx`, and
+// TX direction of switch position 1 to `dir_tx`.
+// NOTE: This function is supported on wse3 and beyond only.
+fn set_rxtx_switch_pos1(c: anytype, comptime dir_rx: direction,
+                        comptime dir_tx: direction) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set RX direction of switch position 2 to `dir`.
+fn set_rx_switch_pos2(c: anytype, comptime dir: direction) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set TX direction of switch position 2 to `dir`.
+fn set_tx_switch_pos2(c: anytype, comptime dir: direction) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set RX direction of switch position 2 to `dir_rx`, and
+// TX direction of switch position 2 to `dir_tx`.
+// NOTE: This function is supported on wse3 and beyond only.
+fn set_rxtx_switch_pos2(c: anytype, comptime dir_rx: direction,
+                        comptime dir_tx: direction) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set RX direction of switch position 3 to `dir`.
+fn set_rx_switch_pos3(c: anytype, comptime dir: direction) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set TX direction of switch position 3 to `dir`.
+fn set_tx_switch_pos3(c: anytype, comptime dir: direction) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set RX direction of switch position 3 to `dir_rx`, and
+// TX direction of switch position 3 to `dir_tx`.
+// NOTE: This function is supported on wse3 and beyond only.
+fn set_rxtx_switch_pos3(c: anytype, comptime dir_rx: direction,
+                        comptime dir_tx: direction) void
+
+// For a given color `c` or a word address `c` of a color configuration
+// register, set the switch position to `posn`,
+// where `posn` is 0, 1, 2, or 3.
+fn set_current_switch_position(c: anytype, posn: u16) void
+
+// ---- example 332: Libraries.rst.txt#block46 ----
+param red: color;
+var blue: color;
+const tile_config = @import_module("<tile_config>");
+const switch_config = tile_config.switch_config;
+const switch_status_addr =
+      switch_config.get_switch_config_addr(red,
+                                          switch_config.switch_status);
+
+task teardown() void {
+  // Color `blue` is a `var` and therefore not known until runtime.
+  const addr = switch_config.get_switch_config_addr(blue,
+                                                    switch_config.pop_mode);
+
+  // We can manipulate the switch configuration using a
+  // comptime-known color, a runtime color or an address to
+  // a color configuration register.
+  switch_config.clear_current_position(red);
+  switch_config.clear_current_position(blue);
+  switch_config.clear_current_position(switch_status_addr);
+
+  // Reset the pop mode to a new setting.
+  switch_config.set_pop_mode(red, switch_config.pop_mode.ALWAYS_POP);
+}
+
+// ---- example 333: Libraries.rst.txt#block47 ----
+// Enum for task priorities: either HIGH or LOW.
+const level = enum(u16) {
+  LOW = 0,
+  HIGH = 1
+};
+
+// Updates the task priority associated with `task_id` to `priority`.
+fn update_task_priority(task_id: anytype, priority: level) void
+
+// Sets the task priority associated with `task_id` to high.
+fn set_task_priority(task_id: anytype) void
+
+// Sets the task priority associated with `task_id` to low.
+fn clear_task_priority(task_id: anytype) void
+
+// ---- example 334: Libraries.rst.txt#block48 ----
+const config = @import_module("<tile_config>");
+const task_priority = config.task_priority;
+const task_priority_level = task_priority.level;
+
+param high_id: data_task_id;
+param low_id: local_task_id;
+
+comptime {
+  // Equivalent to:
+  //   task_priority.update_task_priority(
+  //     high_id,
+  //     task_priority_level.HIGH);
+  task_priority.set_task_priority(high_id);
+}
+
+task main() void {
+  // Equivalent to:
+  //   task_priority.update_task_priority(
+  //     low_id,
+  //     task_priority_level.LOW);
+  task_priority.clear_task_priority(low_id);
+}
+
+// ---- example 335: Libraries.rst.txt#block49 ----
+// Returns the task ID that is reserved for the teardown handler.
+fn get_task_id() local_task_id
+
+// Return the values of the "teardown-pending" registers combined into
+// one value. Only the first invocation of this function per-task is
+// guaranteed to return the correct value. Any additional calls per-task
+// will have undefined results.
+fn get_pending() double_reg_type
+
+// Given a value that represents the "teardown-pending" state, which has 1
+// bit per routable color indicating the ones that are currently in
+// teardown state, return `true` iff the input color `c` is in teardown
+// state.
+fn is_pending(value: double_reg_type, c: color) bool
+
+// Exit the teardown state for a given color `c`.
+fn exit(c: color) void
+
+// ---- example 336: Libraries.rst.txt#block50 ----
+const config = @import_module("<tile_config>");
+// Check if teardown is pending on color 8 or 9
+var pendings = config.teardown.get_pending();
+bool pending_8_or_9 = config.teardown.is_pending(pendings, @get_color(8)) or
+    config.teardown.is_pending(pendings, @get_color(9));
+
+// ---- example 337: Libraries.rst.txt#block51 ----
+// enable tsc registers for capturing timestamps
+fn enable_tsc() void;
+
+// disable tsc registers for capturing timestamps
+fn disable_tsc() void;
+
+// write timestamp to array of three u16 values
+fn get_timestamp(result : *[3]u16) void;
+
+// reset tsc register to 0
+fn reset_tsc_counter() void;
+
+// ---- example 338: Libraries.rst.txt#block52 ----
+// write the value of the HW performance counter with the given id (0 or 1)
+// to array of three u16 values
+fn get_perf_cntr(result : *[3]u16, id : i16) void;
+
+// ---- example 339: Libraries.rst.txt#block53 ----
+// library parameter specifying number of available timers
+param timerCount;
+
+// convenience type for [3]u16, used to hold single timestamp
+// or elapsed time
+const timerType: type = [3]u16;
+
+// start timer with ID timerId
+fn start(timerId: i16) void;
+
+// stop timer with ID timerId
+fn stop(timerId: i16) void;
+
+// calculate elapsed time for timer with ID timerId
+// the elapsed time is stored in result in an internal format
+fn elapsed(timerId: i16, result: *timerType) void;
+
+// ---- example 340: Libraries.rst.txt#block54 ----
+param N: u16;                   // FFT size in each dimension
+param NUM_PENCILS_PER_DIM: u16; // Pencils in each dimension per PE
+param WIDTH: i16 = N / NUM_PENCILS_PER_DIM; // # PEs in each dimension
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+    .width = WIDTH,
+    .height = WIDTH,
+});
+
+const fft_helper = @import_module("<kernels/fft/fft3d_layout>", .{
+    .width = WIDTH,
+    .memcpy = memcpy,
+});
+
+layout {
+  @set_rectangle(WIDTH, WIDTH);
+  fft_helper.FFT_kernel(0, 0, WIDTH, N, f32);
+}
+
+// ---- example 341: Libraries.rst.txt#block55 ----
+// code.csl
+
+const tally = @import_module("<kernels/tally/layout>", .{
+  .kernel_height=8,
+  .kernel_width=4,
+  .phase2_tally=0,
+  .colors=[3]color{@get_color(1), @get_color(2), @get_color(3)},
+  .output_color=@get_color(0),
+});
+
+layout {
+  @set_rectangle(4, 8);
+
+  for (@range(u16, 4)) |i| {
+    for (@range(u16, 8)) |j| {
+      @set_tile_code(i, j, "pe.csl", .{
+        .tally_params = tally.get_params(i, j),
+      });
+    }
+  }
+}
+
+// ---- example 342: Libraries.rst.txt#block56 ----
+// pe.csl
+
+param tally_params: comptime_struct;
+
+// On WSE-2, input_queues and output_queues can be the same.
+// On WSE-3, they must be different.
+const tally = @import_module("<kernels/tally/pe>",
+  @concat_structs(tally_params, .{
+    .input_queues=[2]u16{0, 1},
+    .output_queues=[2]u16{0, 1},
+  }));
+
+task done() void {
+  tally.signal_completion();
+}
+
+...
+
+// ---- example 343: Libraries.rst.txt#block57 ----
+fn get_params(Px: u16, Py: u16, ids: comptime_struct) comptime_struct
+
+// ---- example 344: Libraries.rst.txt#block58 ----
+fn init() void
+fn broadcast(root: u16, buf: [*]u32, count: u16, callback: local_task_id) void
+fn scatter(root: u16, send_buf: [*]u32, recv_buf: [*]u32, count: u16,
+           callback: local_task_id) void
+fn gather(root: u16, send_buf: [*]u32, recv_buf: [*]u32, count: u16,
+          callback: local_task_id) void
+fn reduce_fadds(root: u16, send_buf: [*]f32, recv_buf: [*]f32, count: u16,
+                callback: local_task_id) void
+
+// ---- example 345: Libraries.rst.txt#block59 ----
+// code.csl
+
+param width: u16;
+param height: u16;
+param root: u16;
+
+const c2d = @import_module("<collectives_2d/params>");
+
+layout {
+  @set_rectangle(width, height);
+
+  var x: u16 = 0;
+  while (x < width) : (x += 1) {
+    var y: u16 = 0;
+    while (y < height) : (y += 1) {
+      const c2d_params = c2d.get_params(x, y, .{
+        .x_colors = .{
+          @get_color(0),
+          @get_color(1)
+        },
+        .x_entrypoints = .{
+          @get_local_task_id(2),
+          @get_local_task_id(3)
+        },
+        .y_colors = .{
+          @get_color(4),
+          @get_color(5)
+        },
+        .y_entrypoints = .{
+          @get_local_task_id(6),
+          @get_local_task_id(7)
+        },
+      });
+      @set_tile_code(
+        x,
+        y,
+        "pe.csl",
+        .{ .root = root, .c2d_params = c2d_params }
+      );
+    }
+  }
+}
+
+// ---- example 346: Libraries.rst.txt#block60 ----
+// pe.csl
+
+param c2d_params: comptime_struct;
+
+const rect_height = @get_rectangle().height;
+const rect_width = @get_rectangle().width;
+
+// Pick two task IDs not used in the library for callbacks
+const x_task_id = @get_local_task_id(15);
+const y_task_id = @get_local_task_id(16);
+
+const len = 10;
+var x_data = @zeros([len]u32);
+var y_data = @zeros([len]u32);
+
+const mpi_x = @import_module(
+  "<collectives_2d/pe>",
+  .{ .dim_params = c2d_params.x,
+     .queues = [2]u16{2,4},
+     .dest_dsr_ids = [1]u16{1},
+     .src0_dsr_ids = [1]u16{1},
+     .src1_dsr_ids = [1]u16{1}
+   }
+);
+
+const mpi_y = @import_module(
+  "<collectives_2d/pe>",
+  .{ .dim_params = c2d_params.y,
+     .queues = [2]u16{3,5},
+     .dest_dsr_ids = [1]u16{2},
+     .src0_dsr_ids = [1]u16{2},
+     .src1_dsr_ids = [1]u16{2}
+   }
+);
+
+task x_task() void {
+  var send_buf = @ptrcast([*]u32, &x_data);
+  var recv_buf = @ptrcast([*]u32, &@zeros[len]u32);
+
+  if (root == mpi_x.pe_id) {
+    mpi_x.broadcast(root, send_buf, len, x_task_id);
+  } else {
+    mpi_x.broadcast(root, recv_buf, len, x_task_id);
+  }
+}
+
+task y_task() void {
+  var send_buf = @ptrcast([*]u32, &y_data);
+  var recv_buf = @ptrcast([*]u32, &@zeros[len]u32);
+
+  if (root == mpi_y.pe_id) {
+    mpi_y.broadcast(root, send_buf, len, y_task_id);
+  } else {
+    mpi_y.broadcast(root, recv_buf, len, y_task_id);
+  }
+}
+
+// ---- example 347: Libraries_wse3.rst.txt#block1 ----
+const mp = @import_module("<message_passing>", .{ .enable_asserts = true,
+                          .input_queue_id = 2, .output_queue_id = 3 });
+
+// ---- example 348: Libraries_wse3.rst.txt#block2 ----
+// Input and output queues used by the library, specified by
+// the input_queue_id and output_queue_id parameters
+const mp_input_queue: input_queue;
+const mp_output_queue: output_queue;
+
+// Routable color into which a receiver receives messages
+const mp_comm_color: color;
+
+// Initialize the message passing library
+fn init();
+
+// Send message of length len from buf to PE at (dest_col, dest_row)
+fn send_message(dest_col: u16, dest_row: u16, buf: anytype, len: u16,
+                comptime on_term: comptime_struct);
+
+// Receive message into buffer buf
+fn recv_message(buf: anytype, comptime on_term: comptime_struct);
+
+// ---- example 349: Libraries_wse3.rst.txt#block3 ----
+// Reset the status of the queue flush status register that corresponds
+// to `qid`. Depending on the type of `qid` this could be the input or
+// output queue flush status register.
+fn exit(comptime qid : anytype) void
+
+// Return the value of the "input queue flush status" register.
+fn iq_status() reg_type
+
+// Return the value of the "output queue flush status" register.
+fn oq_status() reg_type
+
+// Given a value that represents the "queue flush status" register, which
+// has 1 bit per queue indicating the ones that have been flushed, return
+// `true` iff the queue id `q` has been flushed.
+fn is_flushed(value: reg_type, comptime qid: anytype) bool
+
+// ---- example 350: Modules.rst.txt#block1 ----
+@import_module(filename)
+@import_module(filename, param_binding)
+
+// ---- example 351: Modules.rst.txt#block2 ----
+/// A/B/multiply.csl
+
+param factor:i16;
+
+fn multiply(arg:i16) i16 {
+  return arg * factor;
+}
+
+// ---- example 352: Modules.rst.txt#block3 ----
+/// A/accumulate.csl
+
+var accumulator:i16 = 0;
+
+// ---- example 353: Modules.rst.txt#block4 ----
+/// A/main.csl
+
+const multiply_module = @import_module("B/multiply.csl", .{.factor = 42});
+const accumulate_module = @import_module("accumulate.csl");
+
+fn foo() void {
+  const x = multiply_module.multiply(10);
+  accumulate_module.accumulator += x;
+}
+
+// ---- example 354: Task-IDs.rst.txt#block1 ----
+const iq = @get_input_queue(2); // Input queue must be in range 0 to 7
+const rc = @get_color(12); // Routable color must be in range 0 to 23
+
+// On WSE-2, construct task ID from routable color ID
+// On WSE-3, construct task ID from input queue ID
+const task_id =
+  if (@is_arch("wse3")) @get_data_task_id(iq)
+  else                  @get_data_task_id(rc);
+
+// Bind data task to ID
+// On WSE-2, task ID will be 12; on WSE-3, task ID will be 2
+@bind_data_task(my_task, task_id);
+
+// On WSE-3, associate input queue with a color
+if (@is_arch("wse3")) @initialize_queue(iq, .{ .color = rc });
+
+// ---- example 355: Types.rst.txt#block1 ----
+const void_val = {}; // type is void.
+const also_void_val : void = foo();
+
+fn foo() void {}
+
+// ---- example 356: Types.rst.txt#block2 ----
+const ten = 10; // type is comptime_int.
+const also_ten : comptime_int = 10;
+
+// ---- example 357: Types.rst.txt#block3 ----
+const some_char = 'a';          // type is comptime_int, value is 97
+                                // (ASCII value of 'a')
+const some_other_char = '\x0a'; // type is comptime_int, value is 10
+                                // (i.e., 0x0a, in hexadecimal)
+const yet_another_char = '\n';  // type is comptime_int, value is 10
+                                // (ASCII value of newline character)
+
+// ---- example 358: Types.rst.txt#block4 ----
+const thousand = 1000;
+const trillion = thousand * thousand * thousand * thousand;
+const one = trillion / trillion;
+
+// ---- example 359: Types.rst.txt#block5 ----
+const thousand = 1000; // comptime_int.
+const ten : i16 = 10;  // 10 is converted from comptime_int to i16.
+const hundred : i16 = thousand / 10; // thousand is converted to i16.
+
+const overflow : i16 = 10000000000000; // error.
+
+// ---- example 360: Types.rst.txt#block6 ----
+const ten = 10.0; // type is comptime_float.
+const also_ten : comptime_float = 10.0;
+
+// ---- example 361: Types.rst.txt#block7 ----
+const ieee_six: f16 = 6.0;
+const cb_six: cb16 = 6.0;
+const bf_six: bf16 = 6.0;
+
+comptime {
+   @comptime_assert(@bitcast(u16, ieee_six) == 0b0100011000000000);
+   @comptime_assert(@bitcast(u16, cb_six)   == 0b0101100100000000);
+   @comptime_assert(@bitcast(u16, bf_six)   == 0b0100000011000000);
+}
+
+// ---- example 362: Types.rst.txt#block8 ----
+// With --fp16-format=f16 or --fp16-format absent, OK
+// Otherwise, error: variable of type 'f16' must be comptime-known
+var ieee_one: f16 = 1.0;
+
+// With --fp16-format=cb16, OK
+// Otherwise, error: variable of type 'cb16' must be comptime-known
+var cb_one: cb16 = 1.0;
+
+// With --fp16-format=bf16, OK
+// Otherwise, error: variable of type 'bf16' must be comptime-known
+var bf_one: bf16 = 1.0;
+
+// ---- example 363: Types.rst.txt#block9 ----
+const my_type = i16;
+const same_type : type = i16;
+
+// ---- example 364: Types.rst.txt#block10 ----
+const my_type = i16;
+const array = @zeros([10]my_type);
+
+fn foo() my_type { ... }
+
+// ---- example 365: Types.rst.txt#block11 ----
+fn foo(arg1 : i16, arg2 : f16) void {...}
+
+const also_foo1 = foo;
+const also_foo2 : fn(i16, f16) void = foo;
+
+also_foo1(10, 10.0);
+also_foo2(20, 20.0);
+
+// ---- example 366: Types.rst.txt#block12 ----
+// Type: {a : comptime_int, b : comptime_float}
+var struct1 = .{.a = 10, .b = 1.0};
+var struct2 = .{.a = 20, .b = 2.0};
+var struct1 = struct2; // ok, same type!
+
+
+// Type: {a : comptime_float, b : comptime_float}
+var struct3 = .{.a = 10.0, .b = 1.0};
+struct3 = struct1;           // error: different types!
+var some_float = struct3[1]; // error: struct3 is not a tuple type!
+
+// Type: {comptime_float, comptime_float}
+var struct4 = .{10.0, 1.0};
+var some_float = struct4[0];       // ok!
+var some_other_float = struct4[2]; // error: index 2 is out of bounds!
+task t(i: u16) void {
+    var yet_another_float = struct4[i]; // error: i is not known
+                                        // at comptime!
+}
+
+// ---- example 367: Types.rst.txt#block13 ----
+const complex = struct {
+  real_part: f16,
+  imag_part: f16
+};
+
+const one = complex { .real_part = 1.0, .imag_part = 0.0 };
+const zero = complex { .real_part = 0.0, .imag_part = 0.0 };
+
+// ---- example 368: Types.rst.txt#block14 ----
+const some_struct = struct {
+  x: i16,
+  y: i16
+};
+
+const some_other_struct = struct {
+  x: i16,
+  y: i16
+};
+
+comptime {
+  @comptime_assert(@is_same_type(some_struct, some_struct));
+  @comptime_assert(@is_same_type(some_other_struct, some_other_struct));
+
+  // Although some_struct and some_other_struct have the same field names and
+  // types, they are *not* the same type, because they were defined at
+  // different source locations.
+  @comptime_assert(!@is_same_type(some_struct, some_other_struct));
+}
+
+// ---- example 369: Types.rst.txt#block15 ----
+fn pair(comptime T1: type, comptime T2: type) type {
+  return struct {
+    first: T1,
+    second: T2
+  };
+}
+
+const my_pair = pair(i32, comptime_string) {
+  .first = 42,
+  .second = "this is a struct"
+};
+
+comptime {
+  @comptime_assert(@is_same_type(@type_of(my_pair),
+                                 pair(i32, comptime_string)));
+  @comptime_assert(@is_same_type(@type_of(my_pair.first), i32));
+  @comptime_assert(@is_same_type(@type_of(my_pair.second), comptime_string));
+}
+
+// ---- example 370: Types.rst.txt#block16 ----
+const s = struct {
+   x: i32,
+   y: i32
+};
+
+comptime {
+  var my_s = s {
+    .x = 15,
+    .y = 99
+  };
+
+  @comptime_assert(my_s.x == 15);
+  @comptime_assert(my_s.y == 99);
+
+  my_s.x = 0;
+  my_s.y = 33;
+
+  @comptime_assert(my_s.x == 0);
+  @comptime_assert(my_s.y == 33);
+}
+
+// ---- example 371: Types.rst.txt#block17 ----
+comptime {
+  // Type: {a : comptime_int, b : comptime_float}
+  var some_struct = .{.a = 10, .b = 1.0};
+
+  var any_struct : comptime_struct = some_struct; // ok!
+
+  // Type: {name: comptime_string}
+  const different_struct = .{.name = "Bob"};
+  any_struct = different_struct; // ok!
+
+  const some_named_struct_ty = struct { name: comptime_string, age: i32 };
+  any_struct = some_named_struct_ty { .name = "Mary", .age = 61 }; // ok!
+}
+
+// ---- example 372: Types.rst.txt#block18 ----
+const colors = enum(u16) { red, white, blue };
+const favorite = colors.red;
+
+// ---- example 373: Types.rst.txt#block19 ----
+const colors = enum(u16) { red, white = 1, blue };
+
+// ---- example 374: Types.rst.txt#block20 ----
+@comptime_assert(@as(i16, colors.red) == 0);
+@comptime_assert(@as(u16, colors.white) == 1);
+@comptime_assert(@as(f32, colors.blue) == 2.0);
+@comptime_assert(@as(colors, 1) == colors.white);
+
+// ---- example 375: Types.rst.txt#block21 ----
+const game = enum(i16) {rock, paper = -3, scissors};
+// @as(color, game.rock)  <= Error!
+const myred = @as(colors, @as(u16, game.rock)); // OK
+@comptime_assert(@as(colors, as(i16, colors.white) + 1)) == colors.blue);
+
+// ---- example 376: Types.rst.txt#block22 ----
+const e1 = enum(i16) {red, white};
+const e2 = enum(i16) {red, white};
+
+fn enum_type(base_type: type) type {
+  return enum(base_type) {red, white};
+};
+
+const e3 = enum_type(i16);
+const e4 = enum_type(i32);
+const e5 = e1;
+const myred = e1.red;
+
+// different types, not originating from the same location:
+@comptime_assert(!@is_same_type(e1, e2));
+// different types, same originating location, but not same structure
+@comptime_assert(!@is_same_type(e3, e4));
+@comptime_assert(@is_same_type(e5, e1)); // same type
+@comptime_assert(@is_same_type(@type_of(myred), e5); // same type
+
+// ---- example 377: Types.rst.txt#block23 ----
+var 1d_array = @zeros([10]u16);
+var 2d_array = @zeros([10, 10]u16);
+var another_array = [2]i16 {1,2}
+
+// ---- example 378: Types.rst.txt#block24 ----
+var array = @zeros([10]u16);
+const ptr = &array;
+const same_ptr:*[10]u16 = &array;
+
+// ---- example 379: Types.rst.txt#block25 ----
+var array = @zeros([10]i32);
+const ptr = &array;
+ptr.* = @constants([10]i32, 42);
+ptr.*[2] = 1;
+
+// ---- example 380: Types.rst.txt#block26 ----
+var array = @zeros([10]i32);
+var ptr:*const[10]i32 = &array;
+ptr.* = @constants([10]i32, 42); // Error: pointer type is const qualified.
+ptr.*[2] = 1; // Error: pointer type is const qualified.
+
+// ---- example 381: Types.rst.txt#block27 ----
+const array = @zeros([10]i32);
+var ptr = &array;  // Type of ptr is *const[10]i32
+ptr.* = @constants([10]i32, 42); // Error: pointer type is const qualified.
+ptr.*[2] = 1; // Error: pointer type is const qualified.
+
+// ---- example 382: Types.rst.txt#block28 ----
+fn foo(ptr : [*]i32) void {
+ // ...
+}
+
+var array10 = @zeros([10]i32);
+var array20 = @zeros([20]i32);
+foo(&array10); // ok!
+foo(&array20); // ok!
+
+var array_float = @zeros([20]f16);
+foo(&array_float); // Error: base type mismatch.
+
+var ptr : [*]i32 = &array10;
+ptr = &array20;
+
+// ---- example 383: Types.rst.txt#block29 ----
+var array = @zeros([3,3,3]i32);
+var ptr : [*]i32 = &array; // Error.
+
+// ---- example 384: Types.rst.txt#block30 ----
+fn foo(ptr : [*]i32) void {
+  ptr.* = 10; // Error: dereferencing is not allowed.
+  ptr[0] = 10;
+}
+
+// ---- example 385: Types.rst.txt#block31 ----
+fn foo(ptr : [*]i32) void {
+  ptr[1000] = 10;
+}
+
+var array10 = @zeros([10]i32);
+foo(&array10); // Bad: will create out-of-bounds access.
+
+// ---- example 386: Types.rst.txt#block32 ----
+const hello = "abc"; // type is comptime_string
+
+fn bool_to_str(b: bool) comptime_string {
+   if (b) {
+     return "true";
+   } else {
+     return "false";
+   }
+}
+
+comptime {
+  const true_str = bool_to_str(true);
+  @comptime_assert(true_str == "true");
+
+  var s = "hello";
+  @comptime_assert(s == "hello");
+  s = "goodbye";
+  @comptime_assert(s != "hello");
+  @comptime_assert(s == "goodbye");
+}
+
+// ---- example 387: Types.rst.txt#block33 ----
+@comptime_assert("abc\x00xyz" != "abc")
+@comptime_assert("abc\x00xyz" == "abc\x00xyz")
+@comptime_assert(@strlen("abc\x00xyz") != 3)
+@comptime_assert(@strlen("abc\x00xyz") == 7)
+
+// ---- example 388: Types.rst.txt#block34 ----
+// Note: The UTF-8 encoding of the "thumbs up" emoji is F0 9F 91 8D.
+
+const thumbs_up = "👍";
+@comptime_assert(@strlen(thumbs_up) == 4);
+
+var as_array: [4]u8 = @get_array(thumbs_up);
+@comptime_assert(as_array[0] == 0xf0);
+@comptime_assert(as_array[1] == 0x9f);
+@comptime_assert(as_array[2] == 0x91);
+@comptime_assert(as_array[3] == 0x8d);
+
+// ---- example 389: Storage-Classes.rst.txt#block1 ----
+extern var x: i16;
+extern var y: *const fn(i16) i16;
+extern const z: [*]f16;
+
+extern fn f() void;
+extern fn g(x: i16, y: [*]f16) i16;
+
+// ---- example 390: Storage-Classes.rst.txt#block2 ----
+fn internal_func(x: i16) i16 { return x+1; }
+
+export var x: i16 = 42;
+export var y: *const fn(i16) i16 = &internal_func;
+export const z: [*]f16;
+
+export fn f() void { x += 1; }
+export fn g(x: i16) i16 { return x+2; }
+
+// ---- example 391: Storage-Classes.rst.txt#block3 ----
+///// Source file "root.csl"
+
+// Symbol name in the compiled object file will be "x", and "x" will
+// have global scope.
+export var x: i16 = 32;
+
+const m = @import_module("submodule.csl");
+
+
+///// Source file "submodule.csl"
+
+// Symbol name in the compiled object file will be "y", and "y" will
+// have global scope.
+export var y: i16 = 42;
+
+// Symbol name in the compiled object file will be "z", and "z" will
+// have global scope. Its actual definition is expected to be supplied by
+// another object.
+extern var z: i16;
+
+// ---- example 392: Storage-Classes.rst.txt#block4 ----
+// Symbol name in the compiled object will be "foo", and "foo" will have
+// global scope, i.e., will be accessible by other objects.
+export var x: i16 linkname("foo") = 99;
+
+// Note that within the current program, the name "x" must still be used.
+...
+x += 1;    // valid
+foo += 1;  // invalid
+...
+
+// ---- example 393: Storage-Classes.rst.txt#block5 ----
+///// Source file "root.csl"
+
+const m1 = @import_module("submodule.csl", .{ .sym_name = "m1_foo" });
+const m2 = @import_module("submodule.csl", .{ .sym_name = "m2_foo" });
+
+...
+m1.x  // corresponds to the object symbol "m1_foo"
+m2.x  // corresponds to the object symbol "m2_foo"
+...
+
+
+///// Source file "submodule.csl"
+
+param sym_name: comptime_string;
+
+// Without the variable linkname, two imported copies of "submodule.csl"
+// would always have symbol naming conflicts, since they would both
+// attempt to define the object symbol "x".
+export var x: i16 linkname(sym_name);
+
+// ---- example 394: Storage-Classes.rst.txt#block6 ----
+///// Source file "root.csl"
+
+// The variable "x" will have a symbol name of "x", since no linkname is
+// specified.
+export var x: i16;
+
+// The variable "y" will essentially be aliased to "x", since they share a
+// symbol name.
+extern var y: i16 linkname("x");
+
+const m = @import_module("submodule.csl");
+
+
+///// Source file "submodule.csl"
+
+// The variable "x" will have a symbol name of "x", since no linkname is
+// specified. Since it shares a symbol name with the variable "x" from
+// root.csl, it will effectively be aliased to that variable.
+extern var x: i16;
+
+// The variable "z" will essentially be aliased to "x", since they share a
+// symbol name.
+extern var z: i16 linkname("x");
+
+// Note that the following declarations would not be allowed.
+
+// A declaration without a storage class cannot have the same symbol name
+// as an 'export' or 'extern' declaration.
+// var bad_var_decl: i16 linkname("x");
+
+// All declarations sharing a symbol name must have the same type.
+// extern var bad_type: i32 linkname("x");
+
+// Variable declarations sharing a symbol name must match with respect to
+// constness.
+// extern const bad_constness: i16 linkname("x");
+
+// ---- example 395: Generics.rst.txt#block1 ----
+fn identity(comptime T: type, x: T) T {
+  return x;
+}
+
+task t() void {
+  var arg: i16 = 1;
+  var one = identity(i16, arg);
+}
+
+// ---- example 396: Generics.rst.txt#block2 ----
+fn negate(comptime T: type, x: T) T {
+  return -x;
+}
+
+task t() void {
+  negate(f16, -3.14); // OK
+  negate(i16, 42); // OK
+  negate(comptime_string, "hello"); // error
+}
+
+// ---- example 397: Generics.rst.txt#block3 ----
+fn ignore_x(x: anytype, y: @type_of(x)) @type_of(x) {
+  return y;
+}
+
+task t() void {
+  var arg: i16 = 1;
+  var two = ignore_x(arg, arg + 1);
+}
+
+// ---- example 398: Generics.rst.txt#block4 ----
+fn Point(comptime T: type) type {
+  return struct {
+    x: T,
+    y: T,
+  };
+}
+
+const origin = Point(u16) { .x = 0, .y = 0 };
+comptime {
+  @comptime_print(origin); // {x = 0, y = 0}
+}
+
+// ---- example 399: Generics.rst.txt#block5 ----
+fn abs(x: anytype) @type_of(x) {
+  if (x < 0.0) {
+    return -x;
+  }
+  return x;
+}
+
+task t() void {
+  abs("hello");
+  // error: invalid comparison operation for type: 'comptime_string'
+}
+
+// ---- example 400: Generics.rst.txt#block6 ----
+fn abs(x: anytype) @type_of(x) {
+  const T = @type_of(x);
+  @comptime_assert(
+    @is_same_type(T, f16) or @is_same_type(T, f32),
+    "x is not a float");
+  if (x < 0.0) {
+    return -x;
+  }
+  return x;
+}
+
+task t() void {
+  abs("hello"); // error: comptime_assert failed: x is not a float
+}
+
+// ---- example 401: Generics.rst.txt#block7 ----
+fn sign(x : anytype) @type_of(x) {
+  if (x < 0) {
+    return -1;
+  } else if (x > 0) {
+    return 1;
+  }
+  return x;
+}
+
+comptime {
+  var x: i16 = 12;
+  @comptime_print(sign(x)); // 1
+}
+
+// ---- example 402: Generics.rst.txt#block8 ----
+fn is_signed(comptime T: type) bool {
+  return @is_same_type(T, f16) or @is_same_type(T, f32)
+    or @is_same_type(T, i8) or @is_same_type(T, i16)
+    or @is_same_type(T, i32) or @is_same_type(T, i64);
+}
+
+fn sign(x : anytype) @type_of(x) {
+  if (comptime is_signed(@type_of(x))) {
+    if (x < 0) {
+      return -1;
+    }
+  }
+  if (x > 0) {
+    return 1;
+  }
+  return x;
+}
+
+comptime {
+  var x: i16 = -12;
+  var y: u16 = 25;
+  @comptime_print(sign(x), sign(y)); // -1, 1
+}
+
+// ---- example 403: Generics.rst.txt#block9 ----
+// using same is_signed() as above
+
+fn sign(x : anytype) @type_of(x) {
+  const T = @type_of(x);
+  if (comptime is_signed(T)) {
+    if (x < @as(T, 0)) {
+      return @as(T, -1);
+    }
+  }
+  if (x > @as(T, 0)) {
+    return @as(T, 1);
+  }
+  return x;
+}
+
+comptime {
+  var x: i16 = -12;
+  var y: u16 = 25;
+  var z: f16 = 0.0;
+  @comptime_print(sign(x), sign(y), sign(z)); // -1, 1, 0
+}
+
+// ---- example 404: Generics.rst.txt#block10 ----
+fn Point(comptime T: type) type {
+  return struct {
+    x: T,
+    y: T,
+  };
+}
+
+fn make_point(n: anytype) Point(@type_of(n)) {
+  return Point(@type_of(n)) {
+    .x = n,
+    .y = n + 1,
+  };
+}
+
+comptime {
+  @comptime_print(make_point(3)); // {x = 3, y = 4}
+}
+
+// ---- example 405: Generics.rst.txt#block11 ----
+fn size_of_int(comptime T: type) comptime_int {
+  return if (@is_same_type(T, i8)) 1
+    else if (@is_same_type(T, i16)) 2
+    else if (@is_same_type(T, i32)) 4
+    else if (@is_same_type(T, i64)) 8
+    else @comptime_assert(false, "not an int");
+}
+
+comptime {
+  const word_type = i16;
+  @comptime_print(size_of_int(word_type)); // 2
+}
+
+// ---- example 406: Generics.rst.txt#block12 ----
+fn bits_type(comptime T: type) type {
+  return if (@is_same_type(T, f16)) u16
+    else if (@is_same_type(T, f32)) u32
+    else @comptime_assert(false, "not a float");
+}
+
+fn mantissa_len(comptime T: type) comptime_int {
+  return if (@is_same_type(T, f16)) 10
+    else if (@is_same_type(T, f32)) 23
+    else @comptime_assert(false, "not a float");
+}
+
+fn mantissa_mask(comptime T: type) comptime_int {
+  return comptime (1 << mantissa_len(T)) - 1;
+}
+
+fn get_mantissa(x: anytype) bits_type(@type_of(x)) {
+  const T = @type_of(x);
+  const bits = @bitcast(bits_type(T), x);
+  return bits & mantissa_mask(T);
+}
+
+comptime {
+  var x: f16 = 1.5;
+  @comptime_print(get_mantissa(x)); // 512 (== 0x200)
+  @comptime_print(get_mantissa(@as(f32, x))); // 4194304 (== 0x400000)
+}
+
+// ---- example 407: gemv-00-basic-syntax.html#block1 ----
+// Not a complete program; we include it here for illustrating some syntax
+
+// Every variable must be declared either "const" or "var"
+// Const cannot be modified after declaration, but var can
+
+// Constants defining dimensions of our matrix
+const M: i16 = 4;
+const N: i16 = 6;
+
+// 48 kB of global memory contain A, x, b, y
+var A: [M*N]f32; // A is stored in row-major order
+var x: [N]f32;
+var b: [M]f32;
+var y: [M]f32;
+
+// Initialize matrix and vectors
+fn initialize() void {
+  // for loop with range syntax
+  // loops over 0, 1, ...., M*N-1
+  // idx stores the loop index
+  for (@range(i16, M*N)) |idx| {
+    // @as casts idx from i16 to f32
+    A[idx] = @as(f32, idx);
+  }
+
+  for (@range(i16, N)) |j| {
+    x[j] = 1.0;
+  }
+
+  // while loop with iterator syntax
+  var i: i16 = 0;
+  while (i < M) : (i += 1) {
+    b[i] = 2.0;
+    y[i] = 0.0;
+  }
+}
+
+// Compute gemv
+fn gemv() void {
+  for (@range(i16, M)) |i| {
+    var tmp: f32 = 0.0;
+    for (@range(i16, N)) |j| {
+      tmp += A[i*N + j] * x[j];
+    }
+    y[i] = tmp + b[i];
+  }
+}
+
+// Call initialize and gemv functions
+fn init_and_compute() void {
+  initialize();
+  gemv();
+}
+
+// ---- example 408: gemv-01-complete-program.html#block1 ----
+// Import memcpy layout module for 1 x 1 grid of PEs
+// This module defines parameters passed to program on the single PE
+const memcpy = @import_module("<memcpy/get_params>", .{ .width = 1, .height = 1 });
+
+layout {
+
+  // Use just one 1 PE (columns=1, rows=1)
+  @set_rectangle(1, 1);
+
+  // The lone PE in this program should execute the code in "pe_program.csl"
+  // We pass memcpy parameters as a parameter to the program. Note that
+  // memcpy parameters are parameterized by the PE's column number.
+  @set_tile_code(0, 0, "pe_program.csl", .{ .memcpy_params = memcpy.get_params(0) });
+
+  // Export device symbol for array "y"
+  // Last argument is mutability: host can read y, but not write to it
+  @export_name("y", [*]f32, false);
+
+  // Export host-callable device function
+  @export_name("init_and_compute", fn()void);
+}
+
+// ---- example 409: gemv-01-complete-program.html#block2 ----
+// Struct containing parameters for memcpy layout
+param memcpy_params: comptime_struct;
+
+// memcpy module provides infrastructure for copying data
+// and launching functions from the host
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+// Constants definining dimensions of our matrix
+const M: i16 = 4;
+const N: i16 = 6;
+
+// 48 kB of global memory contain A, x, b, y
+var A: [M*N]f32; // A is stored row major
+var x: [N]f32;
+var b: [M]f32;
+var y: [M]f32;
+
+// Ptr to y will be exported as symbol to host
+// Ptr is const, so host can read but not write to y
+const y_ptr: [*]f32 = &y;
+
+// Initialize matrix and vectors
+fn initialize() void {
+  // for loop with range syntax
+  for (@range(i16, M*N)) |idx| {
+    A[idx] = @as(f32, idx);
+  }
+
+  for (@range(i16, N)) |j| {
+    x[j] = 1.0;
+  }
+
+  // while loop with iterator syntax
+  var i: i16 = 0;
+  while (i < M) : (i += 1) {
+    b[i] = 2.0;
+    y[i] = 0.0;
+  }
+}
+
+// Compute gemv
+fn gemv() void {
+  for (@range(i16, M)) |i| {
+    var tmp: f32 = 0.0;
+    for (@range(i16, N)) |j| {
+      tmp += A[i*N + j] * x[j];
+    }
+    y[i] = tmp + b[i];
+  }
+}
+
+// Call initialize and gemv functions
+fn init_and_compute() void {
+  initialize();
+  gemv();
+
+  // After this function finishes, memcpy's cmd_stream must
+  // be unblocked on all PEs for further memcpy commands
+  // to execute
+  sys_mod.unblock_cmd_stream();
+}
+
+comptime {
+  // Export symbol pointing to y so it is host-readable
+  @export_symbol(y_ptr, "y");
+
+  // Export function so it is host-callable by RPC mechanism
+  @export_symbol(init_and_compute);
+}
+
+// ---- example 410: gemv-02-memory-dsds.html#block1 ----
+param memcpy_params: comptime_struct;
+
+// memcpy module provides infrastructure for copying data
+// and launching functions from the host
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+// Constants definining dimensions of our matrix
+const M: i16 = 4;
+const N: i16 = 6;
+
+// 48 kB of global memory contain A, x, b, y
+var A: [M*N]f32; // A is stored row major
+
+// Initialize x, b, y using builtins
+var x = @constants([N]f32, 1.0);
+var b = @constants([M]f32, 2.0);
+var y = @zeros([M]f32);
+
+// DSDs for accessing A, b, y
+// b_dsd uses tensor access expression to specify access to M consecutive elements of b
+var b_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{M} -> b[i] });
+// The above expression is equivalent to:
+// var b_dsd = @get_dsd(mem1d_dsd, .{ .base_address = &b, .extent = M });
+
+// y_dsd uses base_address and extent fields to specify access to M consecutive elements of y
+var y_dsd = @get_dsd(mem1d_dsd, .{ .base_address = &y, .extent = M });
+// The above expression is equivalent to:
+// var y_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{M} -> y[i] });
+
+// A_dsd accesses column of A
+// A_dsd uses tensor access expression to specify access to every Nth element of A
+var A_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{M} -> A[i*N] });
+// The above expression is equivalent to:
+// var A_dsd = @get_dsd(mem1d_dsd, .{ .base_address = &A, .extent = M, .stride = N });
+
+// ptr to y will be advertised as symbol to host
+const y_ptr: [*]f32 = &y;
+
+// Initialize A matrix
+fn initialize() void {
+  // for loop with range syntax
+  for (@range(i16, M*N)) |idx| {
+    A[idx] = @as(f32, idx);
+  }
+}
+
+// Compute gemv
+fn gemv() void {
+  // Loop over all columns of A
+  for (@range(u16, N)) |i| {
+    // Calculate contribution to A*x from ith column of A, ith elem of x
+    @fmacs(y_dsd, y_dsd, A_dsd, x[i]);
+    A_dsd = @increment_dsd_offset(A_dsd, 1, f32);
+  }
+  // Add b to A*x
+  @fadds(y_dsd, y_dsd, b_dsd);
+}
+
+// Call initialize and gemv functions
+fn init_and_compute() void {
+  initialize();
+  gemv();
+  sys_mod.unblock_cmd_stream();
+}
+
+comptime {
+  @export_symbol(y_ptr, "y");
+  @export_symbol(init_and_compute);
+}
+
+// ---- example 411: gemv-02-memory-dsds.html#block2 ----
+var b_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{M} -> b[i] });
+var y_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{M} -> y[i] });
+
+// ---- example 412: gemv-02-memory-dsds.html#block3 ----
+var A_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{M} -> A[i*N] });
+
+// ---- example 413: gemv-02-memory-dsds.html#block4 ----
+fn gemv() void {
+  for (@range(i16, M)) |i| {
+    var tmp: f32 = 0.0;
+    for (@range(i16, N)) |j| {
+      tmp += A[i*N + j] * x[j];
+    }
+    y[i] = tmp + b[i];
+  }
+}
+
+// ---- example 414: gemv-02-memory-dsds.html#block5 ----
+fn gemv() void {
+  for (@range(u16, N)) |i| {
+    @fmacs(y_dsd, y_dsd, A_dsd, x[i]);
+    A_dsd = @increment_dsd_offset(A_dsd, 1, f32);
+  }
+  @fadds(y_dsd, y_dsd, b_dsd);
+}
+
+// ---- example 415: gemv-02-memory-dsds.html#block6 ----
+var x = @constants([N]f32, 1.0);
+var b = @constants([M]f32, 2.0);
+var y = @zeros([M]f32);
+
+// ---- example 416: gemv-03-memcpy.html#block1 ----
+const memcpy = @import_module("<memcpy/get_params>", .{ .width = 1, .height = 1 });
+
+layout {
+  @set_rectangle(1, 1);
+  @set_tile_code(0, 0, "pe_program.csl", .{ .memcpy_params = memcpy.get_params(0) });
+
+  // export symbol names
+  @export_name("A", [*]f32, true);
+  @export_name("x", [*]f32, true);
+  @export_name("b", [*]f32, true);
+  @export_name("y", [*]f32, false);
+  @export_name("init_and_compute", fn()void);
+}
+
+// ---- example 417: gemv-03-memcpy.html#block2 ----
+param memcpy_params: comptime_struct;
+
+// memcpy module provides infrastructure for copying data
+// and launching functions from the host
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+// Constants definining dimensions of our matrix
+const M: i16 = 4;
+const N: i16 = 6;
+
+// 48 kB of global memory contain A, x, b, y
+var A: [M*N]f32; // A is stored row major
+var x: [N]f32;
+var b: [M]f32;
+var y = @zeros([M]f32); // Initialize y to zero
+
+// DSDs for accessing A, b, y
+// A_dsd accesses column of A
+var A_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{M} -> A[i*N] });
+var b_dsd = @get_dsd(mem1d_dsd, .{ .base_address = &b, .extent = M });
+var y_dsd = @get_dsd(mem1d_dsd, .{ .base_address = &y, .extent = M });
+
+// ptrs to A, x, b, y will be advertised as symbols to host
+var A_ptr: [*]f32 = &A;
+var x_ptr: [*]f32 = &x;
+var b_ptr: [*]f32 = &b;
+const y_ptr: [*]f32 = &y;
+
+// Compute gemv
+fn gemv() void {
+  // Loop over all columns of A
+  for (@range(i16, N)) |i| {
+    // Calculate contribution to A*x from ith column of A, ith elem of x
+    @fmacs(y_dsd, y_dsd, A_dsd, x[i]);
+    // Move A_dsd to next column of A
+    A_dsd = @increment_dsd_offset(A_dsd, 1, f32);
+  }
+  // Add b to A*x
+  @fadds(y_dsd, y_dsd, b_dsd);
+}
+
+// Call initialize and gemv functions
+fn init_and_compute() void {
+  gemv();
+  sys_mod.unblock_cmd_stream();
+}
+
+comptime {
+  @export_symbol(A_ptr, "A");
+  @export_symbol(x_ptr, "x");
+  @export_symbol(b_ptr, "b");
+  @export_symbol(y_ptr, "y");
+  @export_symbol(init_and_compute);
+}
+
+// ---- example 418: gemv-04-params.html#block1 ----
+param M: i16;
+param N: i16;
+
+const memcpy = @import_module("<memcpy/get_params>", .{ .width = 1, .height = 1 });
+
+layout {
+  @set_rectangle(1, 1);
+  @set_tile_code(0, 0, "pe_program.csl", .{
+    .memcpy_params = memcpy.get_params(0),
+    .M = M,
+    .N = N
+  });
+
+  // export symbol names
+  @export_name("A", [*]f32, true);
+  @export_name("x", [*]f32, true);
+  @export_name("b", [*]f32, true);
+  @export_name("y", [*]f32, false);
+  @export_name("init_and_compute", fn()void);
+}
+
+// ---- example 419: gemv-04-params.html#block2 ----
+param M: i16;
+param N: i16;
+
+// ---- example 420: gemv-04-params.html#block3 ----
+@set_tile_code(0, 0, "pe_program.csl", .{
+  .memcpy_params = memcpy.get_params(0),
+  .M = M,
+  .N = N
+});
+
+// ---- example 421: gemv-04-params.html#block4 ----
+param memcpy_params: comptime_struct;
+
+// Matrix dimensions
+param M: i16;
+param N: i16;
+
+// memcpy module provides infrastructure for copying data
+// and launching functions from the host
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+
+// 48 kB of global memory contain A, x, b, y
+var A: [M*N]f32; // A is stored row major
+var x: [N]f32;
+var b: [M]f32;
+var y = @zeros([M]f32); // Initialize y to zero
+
+// DSDs for accessing A, b, y
+// A_dsd accesses column of A
+var A_dsd = @get_dsd(mem1d_dsd, .{ .tensor_access = |i|{M} -> A[i*N] });
+var b_dsd = @get_dsd(mem1d_dsd, .{ .base_address = &b, .extent = M });
+var y_dsd = @get_dsd(mem1d_dsd, .{ .base_address = &y, .extent = M });
+
+// ptrs to A, x, b, y will be advertised as symbols to host
+var A_ptr: [*]f32 = &A;
+var x_ptr: [*]f32 = &x;
+var b_ptr: [*]f32 = &b;
+const y_ptr: [*]f32 = &y;
+
+// Compute gemv
+fn gemv() void {
+  // Loop over all columns of A
+  for (@range(i16, N)) |i| {
+    // Calculate contribution to A*x from ith column of A, ith elem of x
+    @fmacs(y_dsd, y_dsd, A_dsd, x[i]);
+    // Move A_dsd to next column of A
+    A_dsd = @increment_dsd_offset(A_dsd, 1, f32);
+  }
+  // Add b to A*x
+  @fadds(y_dsd, y_dsd, b_dsd);
+}
+
+// Call initialize and gemv functions
+fn init_and_compute() void {
+  gemv();
+  sys_mod.unblock_cmd_stream();
+}
+
+comptime {
+  @export_symbol(A_ptr, "A");
+  @export_symbol(x_ptr, "x");
+  @export_symbol(b_ptr, "b");
+  @export_symbol(y_ptr, "y");
+  @export_symbol(init_and_compute);
+}
+
+// ---- example 422: gemv-05-multiple-pes.html#block1 ----
+// matrix dimensions on each PE
+param M: i16;
+param N: i16;
+
+// number of PEs in program
+param width: i16;
+
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = width,
+  .height = 1
+});
+
+layout {
+  // PE coordinates are (column, row)
+  @set_rectangle(width, 1);
+  for (@range(i16, width)) |x| {
+    @set_tile_code(x, 0, "pe_program.csl", .{
+      .memcpy_params = memcpy.get_params(x),
+      .M = M,
+      .N = N
+    });
+  }
+
+  // export symbol names
+  @export_name("A", [*]f32, true);
+  @export_name("x", [*]f32, true);
+  @export_name("b", [*]f32, true);
+  @export_name("y", [*]f32, false);
+  @export_name("compute", fn()void);
+}
+
+// ---- example 423: gemv-06-routes-1.html#block1 ----
+// matrix dimensions on each PE
+param M: i16;
+param N: i16;
+
+// Colors
+const send_color: color = @get_color(0); // Color used to send/recv data between PEs
+
+// This example only uses 2 PEs
+const memcpy = @import_module("<memcpy/get_params>", .{
+  .width = 2,
+  .height = 1,
+});
+
+layout {
+  // PE coordinates are (column, row)
+  @set_rectangle(2, 1);
+
+  // Left PE (0, 0)
+  @set_tile_code(0, 0, "pe_program.csl", .{
+    .memcpy_params = memcpy.get_params(0),
+    .M = M,
+    .N_per_PE = N / 2,
+    .pe_id = 0,
+    .send_color = send_color
+  });
+
+  // Left PE sends its result to the right
+  @set_color_config(0, 0, send_color, .{.routes = .{ .rx = .{RAMP}, .tx = .{EAST} }});
+
+  // Right PE (1, 0)
+  @set_tile_code(1, 0, "pe_program.csl", .{
+    .memcpy_params = memcpy.get_params(1),
+    .M = M,
+    .N_per_PE = N / 2,
+    .pe_id = 1,
+    .send_color = send_color
+  });
+
+  // Right PE receives result of left PE
+  @set_color_config(1, 0, send_color, .{.routes = .{ .rx = .{WEST}, .tx = .{RAMP} }});
+
+  // export symbol names
+  @export_name("A", [*]f32, true);
+  @export_name("x", [*]f32, true);
+  @export_name("y", [*]f32, true);
+  @export_name("compute", fn()void);
+}
+
+// ---- example 424: gemv-06-routes-1.html#block2 ----
+@set_color_config(0, 0, send_color, .{.routes = .{ .rx = .{RAMP}, .tx = .{EAST} }});
+...
+@set_color_config(1, 0, send_color, .{.routes = .{ .rx = .{WEST}, .tx = .{RAMP} }});
+
+// ---- example 425: gemv-06-routes-1.html#block3 ----
+param memcpy_params: comptime_struct;
+
+// Matrix dimensions
+param M: i16;
+param N_per_PE: i16;
+
+// ID of PE (0 is left, 1 is right)
+param pe_id: i16;
+
+// Colors
+param send_color: color; // Color used to send/recv data between PEs
+
+// Queue IDs
+const send_color_oq = @get_output_queue(2);
+const send_color_iq = @get_input_queue(2);
+
+// Task ID used by a local task to unblock cmd stream
+const exit_task_id: local_task_id = @get_local_task_id(9);
+
+
+// memcpy module provides infrastructure for copying data
+// and launching functions from the host
+const sys_mod = @import_module("<memcpy/memcpy>", memcpy_params);
+
+
+// 48 kB of global memory contain A, x, b, y
+var A: [M*N_per_PE]f32; // A is stored column major
+var x: [N_per_PE]f32;
+var y: [M]f32;
+
+// DSDs for accessing A, b, y
+// A_dsd accesses column of A
+var A_dsd = @get_dsd(mem1d_dsd, .{ .base_address = &A, .extent = M });
+var y_dsd = @get_dsd(mem1d_dsd, .{ .base_address = &y, .extent = M });
+
+// ptrs to A, x, b, y will be advertised as symbols to host
+var A_ptr: [*]f32 = &A;
+var x_ptr: [*]f32 = &x;
+var y_ptr: [*]f32 = &y;
+
+// Compute gemv
+fn gemv() void {
+  // Loop over all columns of A
+  for (@range(i16, N_per_PE)) |i| {
+    // Calculate contribution to A*x from ith column of A, ith elem of x
+    @fmacs(y_dsd, y_dsd, A_dsd, x[i]);
+    // Move A_dsd to next column of A
+    A_dsd = @increment_dsd_offset(A_dsd, M, f32);
+  }
+}
+
+fn send_right() void {
+  const out_dsd = @get_dsd(fabout_dsd, .{
+                    .fabric_color = send_color, .extent = M,
+                    .output_queue = send_color_oq
+                  });
+  // After fmovs is done, activate exit_task to unblock cmd_stream
+  @fmovs(out_dsd, y_dsd, .{ .async = true, .activate = exit_task_id });
+}
+
+fn recv_left() void {
+  const in_dsd = @get_dsd(fabin_dsd, .{
+                   .fabric_color = send_color, .extent = M,
+                   .input_queue = send_color_iq
+                 });
+  // After fadds is done, activate exit_task to unblock cmd stream
+  @fadds(y_dsd, y_dsd, in_dsd, .{ .async = true, .activate = exit_task_id });
+}
+
+// Call gemv function and send/ receive partial result y
+fn compute() void {
+  gemv();
+  if (pe_id == 0) {
+    send_right();
+  } else {
+    recv_left();
+  }
+}
+
+task exit_task() void {
+  sys_mod.unblock_cmd_stream();
+}
+
+comptime {
+  // When exit_task_id is activated, exit_task will execute
+  @bind_local_task(exit_task, exit_task_id);
+
+  // On WSE-3, we must explicitly initialize input and output queues
+  if (@is_arch("wse3")) {
+    @initialize_queue(send_color_oq, .{ .color = send_color });
+    @initialize_queue(send_color_iq, .{ .color = send_color });
+  }
+
+  @export_symbol(A_ptr, "A");
+  @export_symbol(x_ptr, "x");
+  @export_symbol(y_ptr, "y");
+  @export_symbol(compute);
+}
