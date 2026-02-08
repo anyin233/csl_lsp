@@ -2,7 +2,7 @@
   "name": "csl-language-support",
   "displayName": "CSL Language Support",
   "description": "CSL language support powered by the Rust csl-lsp server.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "cydia2001",
   "license": "MIT",
   "engines": {

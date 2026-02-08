@@ -12,19 +12,32 @@ function writeFile(filePath, contents = '') {
   fs.writeFileSync(filePath, contents);
 }
 
-test('ensureServerCommand returns existing command immediately when already resolvable', async () => {
-  const command = '/bin/csl-lsp';
-  const result = await ensureServerCommand('/tmp/ext', {
-    resolveServerCommand: () => command
+function writeExecutable(filePath, contents = '#!/bin/sh\necho ok\n') {
+  writeFile(filePath, contents);
+  try {
+    fs.chmodSync(filePath, 0o755);
+  } catch {
+    // chmod may fail on some filesystems; path-based checks are still valid.
+  }
+}
+
+test('ensureServerCommand returns bundled command immediately when available', async () => {
+  const extensionPath = fs.mkdtempSync(path.join(os.tmpdir(), 'csl-ext-'));
+  const bundledPath = path.join(extensionPath, 'server', 'linux-x64', 'csl-lsp');
+  writeExecutable(bundledPath);
+
+  const result = await ensureServerCommand(extensionPath, {
+    platform: 'linux',
+    arch: 'x64',
+    pathEnv: ''
   });
 
-  assert.deepEqual(result, { command, reason: 'existing' });
+  assert.deepEqual(result, { command: bundledPath, reason: 'existing' });
 });
 
 test('ensureServerCommand returns cargo-not-found when cargo is unavailable', async () => {
   const extensionPath = fs.mkdtempSync(path.join(os.tmpdir(), 'csl-ext-'));
   const result = await ensureServerCommand(extensionPath, {
-    resolveServerCommand: () => null,
     resolveCommandFromPath: () => null,
     pathEnv: ''
   });
@@ -36,8 +49,13 @@ test('ensureServerCommand returns cargo-not-found when cargo is unavailable', as
 test('ensureServerCommand returns source-missing when bundled source is absent', async () => {
   const extensionPath = fs.mkdtempSync(path.join(os.tmpdir(), 'csl-ext-'));
   const result = await ensureServerCommand(extensionPath, {
-    resolveServerCommand: () => null,
-    resolveCommandFromPath: () => '/usr/bin/cargo'
+    resolveCommandFromPath: (binaryName) => {
+      if (binaryName === 'cargo') {
+        return '/usr/bin/cargo';
+      }
+
+      return null;
+    }
   });
 
   assert.equal(result.command, null);
@@ -53,7 +71,6 @@ test('ensureServerCommand builds and installs binary when source and cargo are a
   const result = await ensureServerCommand(extensionPath, {
     platform: 'linux',
     arch: 'x64',
-    resolveServerCommand: () => null,
     resolveCommandFromPath: () => '/usr/bin/cargo',
     execFile: async (command, args, options) => {
       log.push({ command, args, cwd: options.cwd });
@@ -69,4 +86,47 @@ test('ensureServerCommand builds and installs binary when source and cargo are a
   assert.ok(result.command.endsWith(path.join('server', 'linux-x64', 'csl-lsp')));
   assert.equal(fs.existsSync(result.command), true);
   assert.equal(log.length, 1);
+});
+
+test('ensureServerCommand prefers building bundled source over PATH csl-lsp', async () => {
+  const extensionPath = fs.mkdtempSync(path.join(os.tmpdir(), 'csl-ext-'));
+  const sourceDir = path.join(extensionPath, 'lsp-source');
+  writeFile(path.join(sourceDir, 'Cargo.toml'), '[package]\nname = "csl-lsp"\nversion = "0.1.0"\n');
+
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'csl-bin-'));
+  writeExecutable(path.join(binDir, 'csl-lsp'));
+  writeExecutable(path.join(binDir, 'cargo'));
+
+  const result = await ensureServerCommand(extensionPath, {
+    platform: 'linux',
+    arch: 'x64',
+    pathEnv: binDir,
+    execFile: async (_command, args) => {
+      const targetDirIndex = args.indexOf('--target-dir');
+      const buildDir = args[targetDirIndex + 1];
+      await fsp.mkdir(path.join(buildDir, 'release'), { recursive: true });
+      await fsp.writeFile(path.join(buildDir, 'release', 'csl-lsp'), 'new-binary');
+      return { stdout: '', stderr: '' };
+    }
+  });
+
+  assert.equal(result.reason, 'built');
+  assert.notEqual(result.command, path.join(binDir, 'csl-lsp'));
+  assert.ok(result.command.endsWith(path.join('server', 'linux-x64', 'csl-lsp')));
+});
+
+test('ensureServerCommand falls back to PATH csl-lsp when source is unavailable', async () => {
+  const extensionPath = fs.mkdtempSync(path.join(os.tmpdir(), 'csl-ext-'));
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'csl-bin-'));
+  const pathServer = path.join(binDir, 'csl-lsp');
+  writeExecutable(pathServer);
+
+  const result = await ensureServerCommand(extensionPath, {
+    platform: 'linux',
+    arch: 'x64',
+    pathEnv: binDir
+  });
+
+  assert.equal(result.command, pathServer);
+  assert.equal(result.reason, 'path-fallback');
 });
