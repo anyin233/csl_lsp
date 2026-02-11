@@ -25,5 +25,5 @@ cargo build --release
 npm install --prefix vscode-extension
 npm run prepare:lsp-source --prefix vscode-extension
 npm run prepare:server --prefix vscode-extension
-npm run package:vsix --prefix vscode-extension
+npm run package:vsix:local --prefix vscode-extension
 ```

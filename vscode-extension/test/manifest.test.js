@@ -29,3 +29,16 @@ test('manifest contributes command for interface documentation', () => {
   const commands = manifest.contributes?.commands ?? [];
   assert.ok(commands.some((entry) => entry.command === 'csl.showInterfaceDoc'));
 });
+
+test('manifest entrypoint uses bundled runtime', () => {
+  const manifest = readManifest();
+  assert.equal(manifest.main, './dist/extension.js');
+});
+
+test('package script for local packaging bundles extension and skips dependency scan', () => {
+  const manifest = readManifest();
+  const packageScript = manifest.scripts?.['package:vsix:local'] ?? '';
+
+  assert.ok(packageScript.includes('bundle:extension'));
+  assert.ok(packageScript.includes('--no-dependencies'));
+});

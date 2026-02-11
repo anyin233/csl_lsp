@@ -15,7 +15,7 @@
     "onLanguage:csl",
     "onCommand:csl.showInterfaceDoc"
   ],
-  "main": "./extension.js",
+  "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
@@ -46,9 +46,11 @@
   },
   "scripts": {
     "test": "node --test",
+    "bundle:extension": "node ./scripts/bundle-extension.mjs",
     "prepare:lsp-source": "node ./scripts/prepare-lsp-source.mjs",
     "prepare:server": "node ./scripts/copy-server.mjs",
-    "package:vsix": "vsce package --allow-missing-repository"
+    "package:vsix": "npm run bundle:extension && vsce package --allow-missing-repository --no-dependencies",
+    "package:vsix:local": "npm run bundle:extension && vsce package --allow-missing-repository --allow-package-all-secrets --allow-package-env-file --skip-license --no-dependencies"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"

@@ -27,6 +27,64 @@ The server uses stdio transport, so configure your editor to launch `csl-lsp` fo
 cargo test
 ```
 
+## Build VS Code Plugin
+
+Prerequisites:
+
+- Rust toolchain (`cargo`)
+- Node.js + npm
+
+This repository exposes Cargo aliases for split builds:
+
+### Build LSP only
+
+```bash
+cargo build-lsp
+```
+
+Equivalent command:
+
+```bash
+cargo build --release
+```
+
+### Build VS Code plugin (`.vsix`)
+
+```bash
+cargo build-plugin
+```
+
+Fast path (skip `npm install`):
+
+```bash
+cargo build-plugin-fast
+```
+
+`cargo build-plugin` runs this integrated pipeline from the repository root:
+
+```bash
+npm install --prefix vscode-extension
+cargo build --release
+npm run prepare:lsp-source --prefix vscode-extension
+npm run prepare:server --prefix vscode-extension
+npm run package:vsix:local --prefix vscode-extension
+```
+
+The packaged extension is written to:
+
+```text
+vscode-extension/csl-language-support-<version>.vsix
+```
+
+Install it locally in VS Code:
+
+```bash
+code --install-extension vscode-extension/csl-language-support-*.vsix
+```
+
+Note: the plugin package is Node-based, so plugin builds still require `npm`/`vsce`
+to be available even when triggered from `cargo`.
+
 ## CSL Language References
 
 - https://sdk.cerebras.net/csl/language_index

@@ -3,3 +3,7 @@
 **/.gitignore
 **/test/**
 **/scripts/**
+node_modules/**
+extension.js
+lib/**
+package-lock.json

@@ -11,3 +11,4 @@
 /vscode-extension/server/
 /vscode-extension/lsp-source/
 /vscode-extension/.lsp-build/
+/vscode-extension/dist/
