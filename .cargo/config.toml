@@ -1,0 +1,4 @@
+[alias]
+build-lsp = "build --release"
+build-plugin = "run --bin csl-build -- plugin"
+build-plugin-fast = "run --bin csl-build -- plugin --skip-install"
